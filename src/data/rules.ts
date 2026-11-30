@@ -11,7 +11,8 @@ import { newId, nowIso } from '@/domain/ids'
 import { isOverlayPath, setPath, withLocalEdits } from '@/domain/rules/edits'
 import { newRulesEntity, newRulesId } from '@/domain/rules/factory'
 import { packOf } from '@/domain/rules/packs'
-import { RULES_KINDS, type Feat, type Rarity, type RulesEntity, type RulesKind, type RulesOrigin } from '@/domain/rules/types'
+import type { NpcPools } from '@/domain/rules/npcGenerator'
+import { RULES_KINDS, type Feat, type Rarity, type ReferenceEntry, type RulesEntity, type RulesKind, type RulesOrigin } from '@/domain/rules/types'
 import { getDb } from './db'
 import { clearRulesIndex, indexedIds, patchRulesIndex, searchRuleNames } from './rulesIndex'
 
@@ -144,6 +145,22 @@ export async function rulesNameList(kind: RulesKind, games?: GameId[]): Promise<
     out.push({ id: raw.id, name: withLocalEdits(raw).name })
   })
   return out
+}
+
+/** What the NPC generator rolls from: ancestries, heritages (with their ancestry), backgrounds and classes of a game, with their rarity. */
+export async function rulesNpcPools(game: GameId): Promise<NpcPools> {
+  const games = new Set<string>([game, 'both'])
+  const pools: NpcPools = { ancestries: [], heritages: [], backgrounds: [], classes: [] }
+  const into = { ancestry: pools.ancestries, background: pools.backgrounds, class: pools.classes } as const
+  for (const kind of ['ancestry', 'heritage', 'background', 'class'] as const) {
+    await rulesTable().where('[kind+sortName]').between([kind, ''], [kind, '\uffff']).each((raw) => {
+      if (raw.supersededBy || raw.upstream?.removed || !games.has(raw.game)) return
+      const e = withLocalEdits(raw)
+      if (kind === 'heritage') pools.heritages.push({ name: e.name, rarity: e.rarity, ancestry: String((e as ReferenceEntry).facts?.Ancestry ?? '') })
+      else into[kind].push({ name: e.name, rarity: e.rarity })
+    })
+  }
+  return pools
 }
 
 /** Feats carrying a class's trait (its features and subclass options), for one game. */

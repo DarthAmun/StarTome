@@ -69,8 +69,7 @@ export const zSoundPlaylist = z.object({
 export type SoundPlaylist = z.infer<typeof zSoundPlaylist>
 
 /**
- * What you arranged, per campaign (or app-wide with campaignId ''): Desk layout and
- * saved layouts, scratchpad, tray pins, the encounter builder's draft, view preferences.
+ * What you arranged, per campaign (or app-wide with campaignId ''): tray pins, the encounter builder's draft, view preferences.
  * In v0.42 this was localStorage and no backup had it.
  */
 export const zWorkspaceItem = z.object({

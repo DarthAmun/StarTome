@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ChevronsUpDown, Search } from 'lucide-vue-next'
 import { campaigns as campaignRepo, settings as settingsRepo } from '@/data/repo'
 import { removeUnusedImagesIfDue } from '@/data/imageCleanup'
+import { retireDesk } from '@/data/retiredDesk'
 import { onDatabaseChange } from '@/data/repo'
 import { backupIfDue } from '@/services/backup/folder'
 import { onLinkNotice, ready as linkReady, startLive, stopLive } from '@/services/characterLink/link'
@@ -75,9 +76,13 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   void navigator.storage?.persist?.()
-  void backupIfDue(__APP_VERSION__).catch(err => console.warn('automatic backup skipped', err))
   // The address, not the route: the first navigation has not finished when the shell mounts
   if (location.hash.startsWith('#/player/')) return
+  // What the removed Desk kept goes first (a scratchpad becomes a note), then the backup
+  void retireDesk()
+    .then((n) => { if (n) notify(n === 1 ? 'The Desk is gone; its scratchpad is now a note, “Scratchpad (from the Desk)”.' : `The Desk is gone; ${n} scratchpads are now notes, “Scratchpad (from the Desk)”.`, 'info', 8000) })
+    .catch(err => console.warn('desk clean-up skipped', err))
+    .finally(() => void backupIfDue(__APP_VERSION__).catch(err => console.warn('automatic backup skipped', err)))
   startPwa()
   // Images nothing uses any more go once a day, after the page has settled
   setTimeout(() => void removeUnusedImagesIfDue().catch(err => console.warn('image clean-up skipped', err)), 20_000)

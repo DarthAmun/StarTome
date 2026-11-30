@@ -20,7 +20,6 @@ const TokensPage = () => import('@/features/encounters/TokensPage.vue')
 const PartyPage = () => import('@/features/party/PartyPage.vue')
 const BoardPage = () => import('@/features/sessions/BoardPage.vue')
 const SessionsPage = () => import('@/features/sessions/SessionsPage.vue')
-const DeskPage = () => import('@/features/desk/DeskPage.vue')
 const SoundsPage = () => import('@/features/sounds/SoundsPage.vue')
 const StarshipPage = () => import('@/features/starship/StarshipPage.vue')
 const EntryPage = () => import('@/features/world/EntryPage.vue')
@@ -32,13 +31,13 @@ const PlayerMapPage = () => import('@/features/world/PlayerMapPage.vue')
 const TimelinePage = () => import('@/features/world/TimelinePage.vue')
 const WorldPage = () => import('@/features/world/WorldPage.vue')
 
-const built: Record<string, RouteRecordRaw['component']> = { tonight: TonightPage, world: WorldPage, compendium: CompendiumPage, party: PartyPage, encounters: EncountersPage, sessions: SessionsPage, sounds: SoundsPage, desk: DeskPage, data: DataPage, settings: SettingsPage }
+const built: Record<string, RouteRecordRaw['component']> = { tonight: TonightPage, world: WorldPage, compendium: CompendiumPage, party: PartyPage, encounters: EncountersPage, sessions: SessionsPage, sounds: SoundsPage, data: DataPage, settings: SettingsPage }
 
 const placeRoutes: RouteRecordRaw[] = [...PLACES, ...UTILITIES].map((p) => {
   const path = p.campaign ? `/c/:campaignId/${p.name}` : `/${p.name}`
   const component = built[p.name]
   return component
-    ? { path, name: p.name, component, props: ['party', 'encounters', 'sessions', 'desk'].includes(p.name) }
+    ? { path, name: p.name, component, props: ['party', 'encounters', 'sessions'].includes(p.name) }
     : { path, name: p.name, component: ComingPage, props: { title: p.label, phase: p.phase ?? 0, holds: p.holds } }
 })
 

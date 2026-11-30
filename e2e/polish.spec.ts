@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Phase 8b and the small things of plan section 11b: the cheat sheet and settings, commands that set a field, callouts, folding groups, links in the capture bar, the Desk's entry widgets, a single initiative roll. */
+/** Phase 8b and the small things of plan section 11b: the cheat sheet and settings, commands that set a field, callouts, folding groups, links in the capture bar, the NPC generator, a single initiative roll. */
 
 async function newCampaign(page: Page, name: string) {
   await page.goto('/')
@@ -90,31 +90,28 @@ test('the capture bar links an entry typed with @, and a rename reaches the pane
   await expect(log.locator('a.ref')).toHaveText('Orla Varn')
 })
 
-test('on the Desk an entry is edited in place and a weather list becomes a random table', async ({ page }) => {
+test('a new NPC opens with the generator: lock the name, roll again, and use it', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  await newCampaign(page, 'Desk two')
-  await command(page, 'new note House rules')
-  await page.getByRole('link', { name: 'Desk' }).click()
-  await page.getByPlaceholder(/Search/).first().fill('House')
-  await page.getByRole('button', { name: /House rules/ }).first().dblclick()
-  const widget = page.locator('[data-widget="House rules"]')
-  await expect(widget).toBeVisible()
-  await widget.getByTestId('desk-entry-pencil').click()
-  await expect(widget.getByTestId('desk-entry-edit').locator('h1')).toHaveText('House rules')
-  await widget.getByRole('button', { name: 'Done' }).click()
-  await expect(widget.getByTestId('desk-entry-edit')).toHaveCount(0)
-
-  await page.locator('[data-tool="weather"]').dblclick()
-  const weather = page.locator('[data-widget="Weather"]')
-  for (const w of ['Clear', 'Rain', 'Storm']) {
-    await weather.getByPlaceholder(/Add weather/).fill(w)
-    await weather.getByPlaceholder(/Add weather/).press('Enter')
-  }
-  await weather.getByTestId('weather-table').click()
-  await expect(weather.getByRole('button', { name: 'Roll d4' })).toBeVisible()
-  await weather.getByRole('button', { name: 'Roll d4' }).click()
-  await expect(weather).toContainText(/\d: (Clear|Rain|Storm)/)
+  await newCampaign(page, 'Generated')
+  await command(page, 'new npc')
+  const gen = page.getByTestId('npc-generator')
+  await expect(gen).toBeVisible()
+  const name = await gen.getByTestId('npc-name').locator('span').textContent()
+  await gen.getByRole('button', { name: 'Lock Name' }).click()
+  for (let i = 0; i < 3; i++) await gen.getByTestId('npc-roll').click()
+  await expect(gen.getByTestId('npc-name').locator('span')).toHaveText(name ?? '')
+  await gen.getByRole('combobox', { name: 'Kind of NPC' }).selectOption('commoner')
+  const occupation = (await gen.getByTestId('npc-role').locator('span').textContent())?.replace(/ \(occupation\)$/, '')
+  await gen.getByTestId('npc-use').click()
+  await expect(gen).toHaveCount(0)
+  await expect(page.locator('.entry h1')).toHaveText(name ?? '')
+  await expect(page.locator('.entry')).toContainText('Personality:')
+  await page.getByTitle('Fields').click()
+  await expect(page.getByLabel('Title')).toHaveValue(occupation ?? '')
+  // An NPC that is not new opens without it; the dice button brings it back
+  await page.getByTestId('npc-gen-toggle').click()
+  await expect(gen).toBeVisible()
   expect(errors).toEqual([])
 })
 

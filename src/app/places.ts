@@ -1,5 +1,5 @@
 /** The places of the app: what the rail shows and the command bar can go to. */
-import { BookOpen, Database, Library, LayoutDashboard, Music, Globe, Settings, Sunrise, Swords, Users } from 'lucide-vue-next'
+import { BookOpen, Database, Library, Music, Globe, Settings, Sunrise, Swords, Users } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
 export interface Place {
@@ -21,7 +21,6 @@ export const PLACES: Place[] = [
   { name: 'encounters', label: 'Encounters', icon: Swords, campaign: true, phase: null, holds: 'Encounter list and builder, the battle map with tokens, fog, walls and combat, the map maker.', aliases: ['battle', 'combat', 'vtt', 'builder', 'map maker'] },
   { name: 'party', label: 'Party', icon: Users, campaign: true, phase: null, holds: 'Roster, levels and XP, inventory, wealth, the starship, the character-app link.', aliases: ['inventory', 'wealth', 'loot', 'starship', 'play buddy'] },
   { name: 'compendium', label: 'Compendium', icon: Library, campaign: false, phase: null, holds: 'Items, creatures, spells and every other rules entry with stat blocks and rolls; Foundry sync and homebrew import.', aliases: ['rules', 'items', 'creatures', 'spells', 'feats', 'sync', 'homebrew'] },
-  { name: 'desk', label: 'Desk', icon: LayoutDashboard, campaign: true, phase: null, holds: 'The widget board for the table: timers, DCs, tables, pinned entries.', aliases: ['gm screen', 'widgets'] },
 ]
 
 export const UTILITIES: Place[] = [

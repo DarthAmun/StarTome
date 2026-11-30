@@ -58,8 +58,4 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ['Double-click', 'Open a panel beside the board'],
     ['Right-click', 'Add a panel at the pointer'],
   ] },
-  { where: 'Desk', keys: [
-    ['Shift click', 'Select several widgets to move together'],
-    ['Wheel', 'Zoom'],
-  ] },
 ]

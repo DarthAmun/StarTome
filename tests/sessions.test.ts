@@ -12,7 +12,8 @@ import { sounds } from '@/data/sounds'
 import { characterOwner } from '@/domain/rules/inventory'
 import { boardText, carryOverLayout, encounterOutcome, finishReviewRows, logsInOrder, nearestSides, resequence, rollOnTable, sequenceOrder, tableRows } from '@/domain/rules/sessionBoard'
 import type { SessionPanel } from '@/domain/schema'
-import { defaultLayout, freeSpot, newWidget, readPresets, readWidgets, tidy } from '@/features/desk/desk'
+import { display, elapsed, reset, toggle, type TimerState } from '@/app/sessionTimer'
+import { retireDesk } from '@/data/retiredDesk'
 
 const C = 'camp-1'
 let n = 0
@@ -233,7 +234,7 @@ describe('campaigns', () => {
     await addCombatant(enc.id, { x: 1, y: 1, ref: { kind: 'character', characterId: hero.id } })
     const s = await createSession(C)
     await addPanel({ campaignId: C, sessionId: s.id, kind: 'encounter', x: 0, y: 0, title: 'Ambush', attrs: { encounterId: enc.id } })
-    await workspace.set(C, 'desk.scratchpad', 'notes')
+    await workspace.set(C, 'builder.draft', 'notes')
     return { npc, hero, enc, s }
   }
 
@@ -256,7 +257,7 @@ describe('campaigns', () => {
     expect((await encounters.combatants(theirEnc!.id))[0]?.ref).toEqual({ kind: 'character', characterId: member!.id })
     const [session] = await sessions.ofCampaign(id)
     expect((await sessions.panels(session!.id))[0]?.attrs).toEqual({ encounterId: theirEnc!.id })
-    expect(await workspace.get(id, 'desk.scratchpad', '')).toBe('notes')
+    expect(await workspace.get(id, 'builder.draft', '')).toBe('notes')
     expect(await ledgerOf(id)).toEqual([])
     // The original is as it was
     expect((await ledgerOf(C)).length).toBe(1)
@@ -295,19 +296,44 @@ describe('sounds', () => {
   })
 })
 
-describe('the Desk\'s layout', () => {
-  it('reads stored layouts, dropping what is not a widget', () => {
-    const read = readWidgets([{ id: 'a', kind: 'timer', x: 0, y: 0, width: 300, height: 200 }, { kind: 'dice' }, null, { kind: 'npc', entryId: 'e', x: '48', y: 0 }])
-    expect(read.map(w => [w.kind, w.x, w.width])).toEqual([['timer', 0, 300], ['npc', 48, 384]])
-    expect(readPresets([{ name: 'Night', widgets: [{ kind: 'timer' }] }, { widgets: [] }])).toMatchObject([{ name: 'Night', widgets: [{ kind: 'timer' }] }])
+describe('the Desk, removed in 1.4.0', () => {
+  it('turns a scratchpad with text into a note and drops everything else it kept', async () => {
+    await workspace.set(C, 'desk.scratchpad', 'Remember the seal')
+    await workspace.set(C, 'desk.layout', [{ kind: 'timer' }])
+    await workspace.set(C, 'desk.npcgen', {})
+    await workspace.set('gone', 'desk.scratchpad', 'of a deleted campaign')
+    await workspace.set(C, 'builder.draft', 'kept')
+    expect(await retireDesk()).toBe(1)
+    const note = (await entries.ofCampaign(C)).find(e => e.type === 'note')
+    expect(note).toMatchObject({ name: 'Scratchpad (from the Desk)', body: 'Remember the seal' })
+    const keys = (await getDb().rows('workspace').toArray()).map(r => r.key)
+    expect(keys).toEqual(['builder.draft'])
+    expect(await retireDesk()).toBe(0)
   })
-  it('places new widgets where nothing is, and tidies without overlap', () => {
-    const layout = defaultLayout()
-    const overlap = (ws: typeof layout) => ws.some((a, i) => ws.some((b, j) => i < j && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height))
-    expect(layout.length).toBe(6)
-    expect(overlap(layout)).toBe(false)
-    expect(overlap([...layout, newWidget('weather', layout)])).toBe(false)
-    expect(freeSpot([], 100, 100)).toEqual({ x: 0, y: 0 })
-    expect(overlap(tidy(layout.map(w => ({ ...w, x: 0, y: 0 }))))).toBe(false)
+  it('leaves an empty scratchpad out', async () => {
+    await workspace.set(C, 'desk.scratchpad', '  ')
+    expect(await retireDesk()).toBe(0)
+    expect(await entries.ofCampaign(C)).toEqual([])
+  })
+})
+
+describe('the session timer', () => {
+  const t0 = 1_000_000
+  it('counts up across pauses', () => {
+    const t: TimerState = { startedAt: null, banked: 0, minutes: null }
+    toggle(t, t0)
+    expect(display(t, t0 + 65_400).text).toBe('1:05')
+    toggle(t, t0 + 65_400)
+    expect(elapsed(t, t0 + 999_999)).toBe(65)
+    toggle(t, t0 + 100_000)
+    expect(elapsed(t, t0 + 110_000)).toBe(75)
+    expect(display(t, t0 + 100_000 + 3_600_000).text).toBe('1:01:05')
+    reset(t)
+    expect(display(t, t0).text).toBe('0:00')
+  })
+  it('counts down and says when it ran out', () => {
+    const t: TimerState = { startedAt: t0, banked: 0, minutes: 2 }
+    expect(display(t, t0 + 30_000)).toEqual({ text: '1:30', over: false })
+    expect(display(t, t0 + 125_000)).toEqual({ text: '0:00', over: true })
   })
 })

@@ -15,6 +15,7 @@ import { boardMemory } from '@/features/sessions/board'
 import { notify, reportError } from '@/ui/dialogs'
 import { useLive } from '@/ui/useLive'
 import { campaignId } from '@/ui/workbench'
+import SessionTimer from './SessionTimer.vue'
 
 const route = useRoute()
 const session = useLive(() => (campaignId.value ? sessions.running(campaignId.value) : Promise.resolve(null)), null, [campaignId])
@@ -50,6 +51,7 @@ onUnmounted(() => window.removeEventListener('keydown', key))
     <input v-if="!onBoard" ref="input" v-model="text" class="input" placeholder="What happened? Enter logs it (Alt+L)" aria-label="Log to the running session" @keydown.enter="log" />
     <span v-else class="grow" />
     <RouterLink v-if="fight" class="fight" :to="{ name: 'encounter', params: { campaignId: session.campaignId, encounterId: fight.id } }">{{ fight.name }} · round <b class="num">{{ fight.round }}</b><template v-if="fight.acting"> · {{ fight.acting }}</template></RouterLink>
+    <SessionTimer />
     <span class="party"><span v-for="c in party" :key="c.id" class="chip" :title="shared(c) ? sharedTitle(c) : `${c.role === 'pc' ? 'Level' : 'Companion, level'} ${c.level}`">{{ c.name }} <b class="num">{{ c.level }}</b><template v-if="shared(c)"> <span class="num hp" :class="{ low: shared(c)!.hp.value * 2 <= shared(c)!.hp.max }">{{ shared(c)!.hp.value }}/{{ shared(c)!.hp.max }}</span><span v-if="shared(c)!.heroPoints !== null" class="hero" title="Hero points"> {{ '●'.repeat(shared(c)!.heroPoints ?? 0) }}</span><span v-if="shared(c)!.conditions.length" class="cond"> {{ shared(c)!.conditions.length }}!</span></template></span></span>
   </div>
 </template>

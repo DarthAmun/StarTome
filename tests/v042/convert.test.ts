@@ -203,12 +203,12 @@ describe('legacy conversion of the synthetic v0.42 backup', () => {
     for (const img of result.inlineImages) expect(result.imageIds.has(img.id)).toBe(true)
   })
 
-  it('local state: layouts and drafts become workspace rows with ids remapped; settings map over', () => {
+  it('local state: the scratchpad and drafts become workspace rows; GM screen layouts are left behind; settings map over', () => {
     const codex = byName(s.campaigns, 'The Codex')
     const ws = (key: string) => s.workspace.find(w => w.campaignId === codex.id && w.key === key)?.value
-    const kib = s.entries.find(e => e.name === 'Kib' && e.campaignId === codex.id)
-    expect(ws('desk.layout')).toMatchObject([{ kind: 'npc', entryId: kib?.id }, { kind: 'encounter-link', encounterId: byName(s.encounters, 'Ambush').id }, { kind: 'rules-entry', rulesId: 'user-rex' }])
-    expect(ws('desk.presets')).toMatchObject([{ name: 'Combat', widgets: [{ entryId: byName(s.entries, 'Find the Seal').id }] }])
+    expect(ws('desk.layout')).toBeUndefined()
+    expect(ws('desk.presets')).toBeUndefined()
+    expect(ws('desk.npcgen')).toBeUndefined()
     expect(ws('desk.scratchpad')).toBe('remember the seal')
     expect(ws('builder.draft')).toMatchObject({ name: 'Next fight' })
     expect(s.workspace.find(w => w.key === 'legacy.localState')?.value).toHaveProperty('bookmarks')

@@ -1120,7 +1120,6 @@ Everything left out or left open so far, gathered from the phase entries above. 
 - *World:* `{{` completion and links for recorded historical states (decision F4 cut their links).
 - *Compendium:* the Foundry sync still unpacks with JSZip (it works; switching to fflate would change nothing you see).
 - *Encounters:* no icon picker for conditions (tokens show conditions as coloured rings, not icons); the players' window gets the whole scene on each change instead of single changes (no slowness measured).
-- *Desk:* the entry widget's full view is the same as the dock's, so a small widget scrolls.
 - *Play Buddy:* everything is tested against the mock only, until Play Buddy implements draft 2 of the API; no party panel on the session board (the table bar shows HP, hero points and conditions); a condition cannot be taken off a player's character from here; no dialog to match an item by hand.
 - *Backup folder:* each backup is a complete zip, so images are written every time (about 450 MB per backup for your data, three kept) instead of being shared between backups. Sharing them means a second backup layout and a second restore path; worth it only if the size or the time bothers you.
 
@@ -1131,15 +1130,16 @@ Everything left out or left open so far, gathered from the phase entries above. 
 - A token's stat block opens in the dock; left-drag pans the map in the select tool; shape overlays are areas without an effect.
 - The treasure roll counts as a treasure award when it fills the stash; it also fills an encounter's loot.
 - The cross-campaign home is gone (decision F20); the start page's campaign cards carry the counts.
+- The Desk (the GM screen) is gone (user, 2026-11-30: session planning does its job). Its NPC generator lives on NPC entries (the dice button; it opens by itself on a new NPC) and rolls ancestry, heritage, background, class or occupation and a few lines of character; its timer is in the table bar while a session runs. The DC table, conditions grid, compendium lookup, weather and scratchpad went with it; a scratchpad with text became a note, "Scratchpad (from the Desk)" (`data/retiredDesk.ts`). The v0.42 import no longer brings GM screen layouts.
 
 **Built but not exercised by a browser test** (their rules are unit-tested where there are rules)
 
 - *Encounters:* dropping an image on the map, dragging tokens from the library, importing assets into the map maker, weak and elite stat blocks in the dock, lingering areas, the recovery and persistent damage prompts.
-- *Sessions and Desk:* dragging panels into frames, drawing connections, copying a scene from another campaign, random table and reward panels, saved Desk layouts.
+- *Sessions:* dragging panels into frames, drawing connections, copying a scene from another campaign, random table and reward panels.
 - *Sounds:* playing a real audio file and switching the output device.
 - *Starfinder:* upgrades and bays, crew presets, Emergency Repairs, zone areas, a builder-made starship encounter; and nothing of it in the browser against real Tech Core entries (the pack itself builds and passes the import check).
 - *Play Buddy:* offering coins, level-up offers, identify, the share file, hero points from the recap, the crew's shared skills (unit-tested against the mock).
-- *From 2026-11-14:* the update notice, dragging a creature onto the map, dragging crew onto stations, the zone area button, the location map on the Desk, remembered condition colours, portraits in panel text, converting old runes and what an encounter sends to Play Buddy (the last two are unit-tested).
+- *From 2026-11-14:* the update notice, dragging a creature onto the map, dragging crew onto stations, the zone area button, remembered condition colours, portraits in panel text, converting old runes and what an encounter sends to Play Buddy (the last two are unit-tested).
 - *Data:* enemy tokens of imported encounters are named after their stat block, so they show as "Token" until the Foundry compendium is synced in the new app.
 
 ---

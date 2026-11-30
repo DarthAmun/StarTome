@@ -20,7 +20,7 @@ export async function createDemoCampaign(): Promise<string> {
   await addCharacterFor(hero)
   await entry('quest', 'The Fallen Bridge', 'Find out who cut the ropes.\n\n- [ ] Talk to {{npc: Mara Thistle}}\n- [ ] Search the riverbank', { status: 'active', giver: { entryId: null, name: 'Lantern Wardens' } })
   await entry('random-table', 'Road encounters', 'What the road brings.', { die: 'd6', rows: [{ min: 1, max: 2, result: 'A merchant with a broken wheel' }, { min: 3, max: 4, result: 'Wardens on patrol' }, { min: 5, max: 5, result: 'Wolves, hungry' }, { min: 6, max: 6, result: 'Nothing but rain' }] })
-  await entry('note', 'How this works', 'Write `{{` to link entries. A link opens beside what you are doing. **Ctrl+K** finds anything. Try the session board, the encounter and the Desk.')
+  await entry('note', 'How this works', 'Write `{{` to link entries. A link opens beside what you are doing. **Ctrl+K** finds anything. Try the session board and the encounter.')
 
   const enc = await createEncounter(c.id, 'Wolves at the ford')
   for (let i = 0; i < 3; i++) await addCombatant(enc.id, { x: 10 + i * 2, y: 4 + i, label: `Wolf ${i + 1}`, hp: { current: 24, max: 24, temp: 0 }, ac: 15 })

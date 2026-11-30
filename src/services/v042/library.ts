@@ -1,5 +1,5 @@
 /** Legacy conversion, part 4: sounds, map assets, compendium rows, and what v0.42 kept in localStorage. */
-import { arr, bool, dropped, imageRef, iso, mapped, note, noteImageIds, num, numOrNull, obj, push, rowsOf, str, strOrNull, tally, type Ctx, type IdMap, type Row } from './context'
+import { arr, bool, dropped, imageRef, iso, mapped, note, noteImageIds, num, numOrNull, obj, push, rowsOf, str, strOrNull, tally, type Ctx, type IdMap } from './context'
 import { workspaceId } from '@/domain/schema'
 
 export function convertSounds(ctx: Ctx): void {
@@ -72,19 +72,6 @@ function json(raw: string | undefined): unknown {
   try { return JSON.parse(raw) } catch { return undefined }
 }
 
-/** Rewrites `entityId` / `encounterId` wherever they sit in a saved layout; a widget whose target is gone keeps null. */
-function remapWidgets(ctx: Ctx, value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(v => remapWidgets(ctx, v))
-  if (!value || typeof value !== 'object') return value
-  const out: Row = {}
-  for (const [k, v] of Object.entries(value)) {
-    if (k === 'entityId') out.entryId = mapped(ctx.map.ent, v)
-    else if (k === 'encounterId') out.encounterId = mapped(ctx.map.enc, v)
-    else out[k] = remapWidgets(ctx, v)
-  }
-  return out
-}
-
 function setWorkspace(ctx: Ctx, campaignId: string, key: string, value: unknown): void {
   push(ctx, 'workspace', { id: workspaceId(campaignId, key), campaignId, key, value, updatedAt: ctx.now })
 }
@@ -101,32 +88,21 @@ function perCampaign(state: Record<string, string>, prefix: string, m: IdMap): [
 }
 
 /**
- * GM screen layouts, saved layouts, scratchpad, NPC generator, builder draft and
- * settings become rows. Bookmarks and view preferences are kept as they were
+ * The scratchpad, builder draft and settings become rows. GM screen layouts and the
+ * NPC generator's settings are not carried: the GM screen is gone; a scratchpad's
+ * text becomes a note when the app next starts (data/retiredDesk.ts). Bookmarks and view preferences are kept as they were
  * under `legacy.*` keys; the phases that rebuild those screens read them.
  */
 export function convertLocalState(ctx: Ctx): void {
   const state = ctx.payload.localState
   if (!state || typeof state !== 'object') {
-    note(ctx, 'This file has no saved layouts or settings (backups before v0.42 did not include them): GM screen layouts, bookmarks and settings start fresh')
+    note(ctx, 'This file has no saved layouts or settings (backups before v0.42 did not include them): the scratchpad, bookmarks and settings start fresh')
     return
   }
   const ns = 'startome.'
   let converted = 0
-  for (const [campaignId, raw] of perCampaign(state, `${ns}dmscreen-v4-`, ctx.map.camp)) {
-    const widgets = json(raw)
-    if (Array.isArray(widgets)) { setWorkspace(ctx, campaignId, 'desk.layout', remapWidgets(ctx, widgets)); converted++ }
-  }
-  for (const [campaignId, raw] of perCampaign(state, `${ns}dmscreen-presets-`, ctx.map.camp)) {
-    const presets = json(raw)
-    if (Array.isArray(presets)) { setWorkspace(ctx, campaignId, 'desk.presets', remapWidgets(ctx, presets)); converted++ }
-  }
   for (const [campaignId, raw] of perCampaign(state, `${ns}dmscreen-scratch-v2-`, ctx.map.camp)) {
     if (raw) { setWorkspace(ctx, campaignId, 'desk.scratchpad', raw); converted++ }
-  }
-  for (const [campaignId, raw] of perCampaign(state, `${ns}dmscreen-npcgen-v1-`, ctx.map.camp)) {
-    const cfg = json(raw)
-    if (cfg !== undefined) { setWorkspace(ctx, campaignId, 'desk.npcgen', cfg); converted++ }
   }
   for (const [campaignId, raw] of perCampaign(state, `${ns}encounterBuilder.`, ctx.map.camp)) {
     const draft = json(raw)

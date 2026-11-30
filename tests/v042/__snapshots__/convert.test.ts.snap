@@ -98,7 +98,7 @@ exports[`legacy conversion of the synthetic v0.42 backup > matches the recorded 
         "read": 1,
       },
       "localState": {
-        "converted": 8,
+        "converted": 5,
         "dropped": 0,
         "read": 10,
       },
@@ -1676,76 +1676,10 @@ They won.",
     "workspace": [
       {
         "campaignId": "n-000001",
-        "id": "n-000001|desk.layout",
-        "key": "desk.layout",
-        "updatedAt": "2026-11-12T00:00:00.000Z",
-        "value": [
-          {
-            "entryId": "n-000003",
-            "height": 120,
-            "id": "w1",
-            "kind": "npc",
-            "width": 576,
-            "x": 0,
-            "y": 0,
-          },
-          {
-            "encounterId": "n-000021",
-            "height": 240,
-            "id": "w2",
-            "kind": "encounter-link",
-            "width": 576,
-            "x": 0,
-            "y": 200,
-          },
-          {
-            "height": 360,
-            "id": "w3",
-            "kind": "rules-entry",
-            "rulesId": "user-rex",
-            "width": 576,
-            "x": 600,
-            "y": 0,
-          },
-        ],
-      },
-      {
-        "campaignId": "n-000001",
-        "id": "n-000001|desk.presets",
-        "key": "desk.presets",
-        "updatedAt": "2026-11-12T00:00:00.000Z",
-        "value": [
-          {
-            "name": "Combat",
-            "widgets": [
-              {
-                "entryId": "n-000006",
-                "height": 120,
-                "id": "w1",
-                "kind": "quest",
-                "width": 576,
-                "x": 0,
-                "y": 0,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        "campaignId": "n-000001",
         "id": "n-000001|desk.scratchpad",
         "key": "desk.scratchpad",
         "updatedAt": "2026-11-12T00:00:00.000Z",
         "value": "remember the seal",
-      },
-      {
-        "campaignId": "n-000001",
-        "id": "n-000001|desk.npcgen",
-        "key": "desk.npcgen",
-        "updatedAt": "2026-11-12T00:00:00.000Z",
-        "value": {
-          "raceSource": "text",
-        },
       },
       {
         "campaignId": "n-000001",

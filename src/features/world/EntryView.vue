@@ -2,7 +2,7 @@
 /** One lore entry: name, typed fields, text, links and history. Used by the peek dock and the full page. */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { History, SlidersHorizontal, Star, Trash2 } from 'lucide-vue-next'
+import { Dices, History, SlidersHorizontal, Star, Trash2 } from 'lucide-vue-next'
 import { emitDomainEvent } from '@/domain/events'
 import { isEntryTypeName } from '@/domain/links'
 import type { Entry } from '@/domain/schema'
@@ -17,6 +17,7 @@ import { closePeek, dock, peek } from '@/ui/workbench'
 import EntryExtras from './EntryExtras.vue'
 import EntryFields from './EntryFields.vue'
 import EntryHistory from './EntryHistory.vue'
+import NpcGenerator from './NpcGenerator.vue'
 import { entryImage } from '@/features/shared/facts'
 import { FIELDS } from './fields'
 
@@ -96,6 +97,20 @@ async function remove() {
   if (props.full) void router.push({ name: 'world', params: { campaignId: e.campaignId } })
 }
 
+// The NPC generator: open by itself on an NPC that was just made and is still untouched
+const showGen = ref(false)
+watch(() => entry.value?.id, () => {
+  const e = entry.value
+  showGen.value = !!e && e.type === 'npc' && !e.body.trim() && e.createdAt === e.updatedAt && /^New NPC/.test(e.name)
+})
+function useGenerated(g: { name: string; data: Record<string, unknown>; text: string }) {
+  flush()
+  const text = body.value.trim() ? `${body.value.trimEnd()}\n\n${g.text}` : g.text
+  body.value = text
+  void save({ name: g.name, data: g.data, body: text })
+  showGen.value = false
+}
+
 const openMap = () => entry.value && void router.push({ name: 'map', params: { campaignId: entry.value.campaignId, entryId: entry.value.id } })
 </script>
 
@@ -114,12 +129,14 @@ const openMap = () => entry.value && void router.push({ name: 'map', params: { c
       </div>
       <div class="actions no-print">
         <button class="btn btn-ghost btn-icon" :class="{ on: entry.favorite }" :title="entry.favorite ? 'Remove from favourites' : 'Add to favourites'" @click="save({ favorite: !entry.favorite })"><Star :size="16" :fill="entry.favorite ? 'currentColor' : 'none'" /></button>
+        <button v-if="entry.type === 'npc'" class="btn btn-ghost btn-icon" :class="{ on: showGen }" title="Generate an NPC" data-test="npc-gen-toggle" @click="showGen = !showGen"><Dices :size="16" /></button>
         <button v-if="FIELDS[entry.type].length" class="btn btn-ghost btn-icon" :class="{ on: showFields }" title="Fields" @click="showFields = !showFields"><SlidersHorizontal :size="16" /></button>
         <button class="btn btn-ghost btn-icon" :class="{ on: showHistory }" title="History" @click="showHistory = !showHistory"><History :size="16" /></button>
         <button class="btn btn-ghost btn-icon" title="Delete" @click="remove"><Trash2 :size="16" /></button>
       </div>
     </header>
 
+    <NpcGenerator v-if="showGen && entry.type === 'npc'" :campaign-id="entry.campaignId" @use="useGenerated" @close="showGen = false" />
     <EntryFields v-if="showFields && FIELDS[entry.type].length" :entry="entry" @change="onData" />
     <EntryHistory v-if="showHistory" :entry-id="entry.id" />
     <EntryExtras :entry="entry" @change="onData" @map="openMap" />
