@@ -1,6 +1,6 @@
 # StarTome rework plan
 
-Status: **approved 2026-11-12 with the decisions in section 0.** Written against v0.41.0 (`67bc760`). Phase 0 is done (v0.42.0, on `main`). Phases 1 to 7 and the Play Buddy half of Phase 8 are done on the `rework` branch (see section 11a). Of the other half of Phase 8, the build, settings, the cheat sheet, the offline checks and the image clean-up are done, and so are most of the small open items (section 11a, last entry); the cut-over is done (2026-11-14): the new app is `main` and deploys to `/StarTome/`, v0.42 is on the branch `legacy` (tag `v0.42.0`). What is left is the parity audit (section 11b).
+Status: **approved 2026-11-12 with the decisions in section 0.** Written against v0.41.0 (`67bc760`). Phase 0 is done (v0.42.0, on `main`). Phases 1 to 7 and the Play Buddy half of Phase 8 are done on the `rework` branch (see section 11a). Of the other half of Phase 8, the build, settings, the cheat sheet, the offline checks and the image clean-up are done, and so are most of the small open items (section 11a, last entry); the cut-over is done (2026-11-14): the new app is `main` and deploys to `/StarTome/`, v0.42 is on the branch `legacy` (tag `v0.42.0`). The parity audit is done (2026-11-30); what is left is in section 11b.
 
 How this was produced: the schema, types, format docs, backup/import code, the Play Buddy port and the app shell were read line by line. The large UI files (encounter page, GM screen, map maker, editors, session board) were read by extracting their templates, handlers, shortcuts and storage keys rather than every line. The app was started (`pnpm dev`), the main screens were opened, `pnpm test` (557 passed, 2 skipped) and `pnpm typecheck` ran clean. A real backup (`~/Downloads/startome-all-2026-11-03.json`, 578 MB) was inspected for its actual shape. Anything in the inventory I could not confirm by running it is still listed; Phase 3 verifies each line.
 
@@ -92,26 +92,26 @@ So they go into the parity checklist as features that must survive, and the rewo
 
 ## 2. Feature inventory (parity checklist)
 
-Checkbox = verified in the rework (all empty now). IDs are for reference in later phases. "(flag Fn)" points at section 4.
+Checkbox: `[x]` verified in the rework; `[-]` left out or changed by a decision (the note says which); `[ ]` still open. Audit finished 2026-11-30: the open lines are the gaps. IDs are for reference in later phases. "(flag Fn)" points at section 4.
 
 ### A. Shell and navigation
 
-- [ ] A1 Collapsible sidebar, state remembered; `B` toggles it when not typing
-- [ ] A2 Sidebar lists campaigns; one expanded at a time; expanding follows the route (also on encounter pages, via the encounter's campaign)
-- [ ] A3 Per campaign: links to the 10 entity types with counts, Party, Starship (SF2e campaigns only), Encounters, Graphs, GM Screen
-- [ ] A4 Campaign header shows banner image or a gradient when active; campaign colour dot
-- [ ] A5 Compendium section: 19 kinds with entry counts, starship kinds grouped
-- [ ] A6 Footer links: Sounds, Import & Export (stays lit on the importer pages), Settings
-- [ ] A7 Collapsed sidebar: icon rail with tooltips
-- [ ] A8 Bookmark ribbon: bookmark the current page or entity, drag to reorder, remove, jump; light/dark quick toggle (flag F8)
+- [-] A1 Collapsible sidebar, state remembered; `B` toggles it when not typing → Changed by the design (§6): a narrow icon rail that is always there; nothing to collapse, so no `B`.
+- [-] A2 Sidebar lists campaigns; one expanded at a time; expanding follows the route (also on encounter pages, via the encounter's campaign) → Changed: one campaign at a time, switched from the header (campaign switch, Ctrl+K "Switch campaign").
+- [-] A3 Per campaign: links to the 10 entity types with counts, Party, Starship (SF2e campaigns only), Encounters, Graphs, GM Screen → Changed: World holds the ten types with counts and filters, Tonight shows the counts; Party, Starship, Encounters, Graphs (from Tonight) have their places. The GM Screen is gone (2026-11-30).
+- [-] A4 Campaign header shows banner image or a gradient when active; campaign colour dot → Changed: the banner (or nothing) is on Tonight; the skin follows the game (Q8).
+- [-] A5 Compendium section: 19 kinds with entry counts, starship kinds grouped → Changed: the Compendium place lists every kind with counts, starship kinds grouped.
+- [x] A6 Footer links: Sounds, Import & Export (stays lit on the importer pages), Settings → Sounds, Import & Backup and Settings sit at the foot of the rail; Import & Backup stays lit on its pages.
+- [x] A7 Collapsed sidebar: icon rail with tooltips → The rail is icons with labels and tooltips.
+- [-] A8 Bookmark ribbon: bookmark the current page or entity, drag to reorder, remove, jump; light/dark quick toggle (flag F8) → F8: star for favourites, the tray for pins.
 - [x] A9 Floating Dice, Music and Search buttons on every GM page
 - [x] A10 Player routes (encounter player view, map player, graph player) render without any GM chrome
 - [x] A11 Notices (toasts) bottom right: failed saves, storage quota errors, sticky notices with an action
 - [x] A12 "Updated in another tab" notice with Reload; "waiting for other tabs to close" notice during a schema upgrade
 - [x] A13 New Campaign dialog reachable from sidebar and home (name, description, game)
 - [x] A14 PWA install button when the browser offers it
-- [ ] A15 Old routes redirect: `/dm-screen` → `/gm-screen`, `/graph` → `/graphs`, `/map` → `/locations` (flag F12)
-- [ ] A16 Click sparks and ink-write heading animation (flag F1)
+- [-] A15 Old routes redirect: `/dm-screen` → `/gm-screen`, `/graph` → `/graphs`, `/map` → `/locations` (flag F12) → F12: cut.
+- [-] A16 Click sparks and ink-write heading animation (flag F1) → F1: cut; one "reduce motion" switch.
 
 ### B. Home and campaigns
 
@@ -119,38 +119,38 @@ Checkbox = verified in the rework (all empty now). IDs are for reference in late
 - [x] B2 Campaign cards: name, game, description, per-type count pills (click opens that list), entry count, last updated
 - [x] B3 Card actions: edit, clone ("(Copy)", shares library tokens, drops history logs), delete with confirm (cascades to everything of the campaign)
 - [x] B4 Edit campaign: name, description, game, advancement (XP / milestones), three automation switches (tick-down and reminders, dying and recovery, persistent damage)
-- [ ] B5 Recently updated entries across campaigns (8), active quests across campaigns (8)
+- [-] B5 Recently updated entries across campaigns (8), active quests across campaigns (8) → F20: the cross-campaign home is gone; Statistics (1.5.0) has an "All campaigns" view.
 - [x] B6 Compendium summary with counts and "Update from Foundry"
 - [x] B7 Empty state with "Begin a Campaign"
 - [x] B8 First start seeds the demo campaign "Welcome to StarTome" with tutorial entries and a demo encounter (flag F15)
 - [x] B9 Campaign dashboard: banner upload/remove, count tiles per type, active quests with giver, quick links to Encounters and Graph
-- [ ] B10 Opening a campaign loads its entries and starts following its linked Play Buddy game
-- [ ] B11 `/chronicle` page: overview of seven entry types (flag F5)
+- [x] B10 Opening a campaign loads its entries and starts following its linked Play Buddy game → `App.vue` starts following the linked game when a campaign opens.
+- [-] B11 `/chronicle` page: overview of seven entry types (flag F5) → F5: cut.
 
 ### C. Lore entries (10 types: session, note, NPC, location, faction, quest, event, random table, rumor, region)
 
 Common
 - [x] C1 Overview per type: search (`/` focuses, typing anywhere starts a search, Esc clears), filter pills with counts, active-filter chips, clear all
 - [x] C2 Group by (per-type keys), sort (per-type keys) with reverse, three densities (gallery, compact, table); table header click sorts
-- [ ] C3 Collapsible groups with thumbnail previews; favourites group; paged rendering with "more load as you scroll"; A–Z jump rail above 24 entries
+- [x] C3 Collapsible groups with thumbnail previews; favourites group; paged rendering with "more load as you scroll"; A–Z jump rail above 24 entries → Group by any field of a type, favourites starred, "Show more" instead of endless scrolling, A–Z jump rail above 24 entries.
 - [x] C4 Archive mode per type (show / dim / hide): dead NPCs, destroyed locations, closed quests, false rumors
 - [x] C5 Keyboard: arrows move, Enter opens, Space favourites; hover or focus shows a peek card (facts, excerpt, last edited)
 - [x] C6 Empty states ("no matches" with clear, "none yet" with create); view preferences remembered per type
-- [ ] C7 Entry page: list column (collapsible to a rail, search, favourites, filters shared with the overview) beside the editor
+- [-] C7 Entry page: list column (collapsible to a rail, search, favourites, filters shared with the overview) beside the editor → Changed: an entry opens in the dock beside the list (or as a full page); no second list column.
 - [x] C8 Entry header: click-to-rename, favourite, delete with confirm
 - [x] C9 Collapsible attributes panel; edits merge onto the stored entry so changes made elsewhere are not overwritten
 - [x] C10 Link bar under every entry: outgoing links, "referenced by" (backlinks), "found in" (maps that pin it)
-- [ ] C11 Per-type JSON export from the list column (flag F9)
+- [-] C11 Per-type JSON export from the list column (flag F9) → F9: one export dialog.
 - [x] C12 Images are file uploads or URLs; stored as `img:` references with cached thumbnails
 
 Per type
-- [ ] C13 NPC: portrait, title, level, ancestry and class (compendium suggestions or free text), second class (dual-class), status text, alive/dead, Player Character switch (adds/removes the party member; removing asks and moves their items to the stash)
+- [x] C13 NPC: portrait, title, level, ancestry and class (compendium suggestions or free text), second class (dual-class), status text, alive/dead, Player Character switch (adds/removes the party member; removing asks and moves their items to the stash) → Fields as listed; the Player character switch is under the fields. 1.4.0 adds the NPC generator.
 - [x] C14 NPC card above the text; derived "last seen in session N", factions and locations from links and map pins
-- [ ] C15 NPC Progression panel: class features and feat slots by level (dual-class aware), click a slot for the matching feats, legacy tag, custom class fallback, show levels above current
+- [x] C15 NPC Progression panel: class features and feat slots by level (dual-class aware), click a slot for the matching feats, legacy tag, custom class fallback, show levels above current → `NpcProgression.vue`.
 - [x] C16 Location: banner/logo, map image, type, discovery status, Map button; table shows pin and region counts
 - [x] C17 Faction: emblem, type, size, secret flag, headquarters; member count from links
 - [x] C18 Quest: status, quest giver picker (NPC or faction, or typed text), reward, tags, milestone flag; objectives counted from task-list items
-- [ ] C19 Completing a quest prompts a party level-up (milestone flag) or accomplishment XP
+- [x] C19 Completing a quest prompts a party level-up (milestone flag) or accomplishment XP → `questCompleted` → `PartyPrompts.vue` (level-up in milestone campaigns, accomplishment XP otherwise).
 - [x] C20 Event: date (text), location, significance; Timeline view
 - [x] C21 Note: icon (10 choices), tags
 - [x] C22 Rumor: several statuses at once (unheard, heard, revealed, false), source, tags
@@ -159,9 +159,9 @@ Per type
 - [x] C25 Session: number, date, mode (planning / running / finished); switching to running sets today's date and opens the recap; finishing opens the review
 
 History (flag F4)
-- [ ] C26 Record a historical state of an NPC, faction, location or quest (label, note, linked event)
-- [ ] C27 Timeline strip above the editor; view a past state, return to present; edit or delete a state
-- [ ] C28 Events list the historical states linked to them
+- [-] C26 Record a historical state of an NPC, faction, location or quest (label, note, linked event) → F4: history is a plain list with view and restore.
+- [-] C27 Timeline strip above the editor; view a past state, return to present; edit or delete a state → F4: no timeline strip.
+- [-] C28 Events list the historical states linked to them → F4: no event linkage.
 
 ### D. Markdown editor
 
@@ -170,19 +170,19 @@ History (flag F4)
 - [x] D3 Lists continue on Enter; Tab / Shift+Tab indent; spellcheck
 - [x] D4 `{{type: Name}}` links with autocomplete: campaign entries, encounters, graphs, compendium entries, historical states
 - [x] D5 `{{type: Name | entry}}` embeds the entry's card
-- [ ] D6 `{{roll: 2d6+3}}`, `::dice[…]`, `::button[Label | dice]`, `::table[Name]`, `::choose[a | b]`, `::clock[Name | 0/6]` (click advances and saves); widget reference panel inserts them
+- [x] D6 `{{roll: 2d6+3}}`, `::dice[…]`, `::button[Label | dice]`, `::table[Name]`, `::choose[a | b]`, `::clock[Name | 0/6]` (click advances and saves); widget reference panel inserts them → All six widgets render (`ui/markdown.ts`); the clock advances and saves (`markdownBlocks.ts`); the editor's ::dice button inserts them, its tooltip lists the rest.
 - [x] D7 GM-only blocks (`> [!hidden]`) toggled per block; styled for the GM, stripped from everything players get
-- [ ] D8 Task lists, callouts
+- [x] D8 Task lists, callouts → Task lists tick in place; callouts in four tones.
 - [x] D9 Print / save as PDF without GM-only blocks
 - [x] D10 Debounced saving that flushes on leaving the page
 - [x] D11 Clicking a link opens the campaign entry, or the compendium entry of that name
 
 ### E. Search, commands, dice
 
-- [ ] E1 Global search (Ctrl/⌘+K): campaigns, entries (name, tags, text), compendium, encounters, graphs, session panels; word starts and typos
-- [ ] E2 `#tag` search; campaign context chip (click to unset)
-- [ ] E3 Result actions: open, open in a new window, bookmark; full keyboard navigation
-- [ ] E4 Command mode (`>`): goto (with aliases), add entry, find, set/unset campaign, theme, delete, edit attribute, append paragraph, rename, roll dice, DC lookup
+- [ ] E1 Global search (Ctrl/⌘+K): campaigns, entries (name, tags, text), compendium, encounters, graphs, session panels; word starts and typos → **Gap (audit 2026-11-30):** Ctrl+K finds places, the open campaign's entries (name, tags, text, typos and word starts), the compendium and campaigns, but not encounters, graphs, session panels or other campaigns' entries.
+- [ ] E2 `#tag` search; campaign context chip (click to unset) → **Gap (audit 2026-11-30):** tags are searched as words, but there is no `#tag` filter and no campaign chip.
+- [ ] E3 Result actions: open, open in a new window, bookmark; full keyboard navigation → **Gap (audit 2026-11-30):** Enter opens beside, Shift+Enter as a full page, arrows move; no "open in a new window" and no pin from the results (pin from the dock instead).
+- [x] E4 Command mode (`>`): goto (with aliases), add entry, find, set/unset campaign, theme, delete, edit attribute, append paragraph, rename, roll dice, DC lookup → Command words: new, roll (or bare dice), dc, rename, set, append, delete, favourite, light, dark; places by name and alias; campaigns by name. No separate `>` mode: the command is offered first as you type.
 - [x] E5 Dice panel: build a pool by clicking dice (right-click removes), modifier, roll, natural 20 / natural 1 callouts, history with clear
 - [x] E6 Rolls from text and stat blocks land in the dice panel with their follow-up buttons (apply damage and so on)
 - [x] E7 Formula evaluator (dice, arithmetic, floor/ceil/min/max, field references) for initiative formulas
@@ -195,17 +195,17 @@ History (flag F4)
 - [x] F4 Panel editor: title, markdown, tags, status per kind, encounter picker, entry picker, "players should know", attached-to info
 - [x] F5 Status per kind (scene planned/played/continued/skipped, beat open/done, clue hidden/revealed, reward pending/awarded)
 - [x] F6 Drawer: unplaced panels of the campaign, search by text or tag, place, delete; "other campaigns" scenes to copy
-- [ ] F7 Capture bar while running: type what happened, Enter logs; log types (happened, changed, improvised, consequence); attaches to the selected panel or logs as improvised; `@` and `{{` completion; "players should know" eye
+- [x] F7 Capture bar while running: type what happened, Enter logs; log types (happened, changed, improvised, consequence); attaches to the selected panel or logs as improvised; `@` and `{{` completion; "players should know" eye → Log types, the "players should know" eye, `@` and `{{` completion, panel or improvised.
 - [x] F8 Encounter panel: Run opens the encounter and Back returns; "log it" writes the outcome
 - [x] F9 Random table panel: roll, turn the result into a log
 - [x] F10 Reward panel: award its XP to the party
-- [ ] F11 Party panel on the board (movable between corners, collapsible): Perception, saves, hero points from Play Buddy; offer a hero point
+- [ ] F11 Party panel on the board (movable between corners, collapsible): Perception, saves, hero points from Play Buddy; offer a hero point → **Gap:** not built (listed in §11b, Play Buddy).
 - [x] F12 Recap dialog when a session starts: last session's "players should know" logs to tick off; hero points for linked players
 - [x] F13 Finish dialog: prep that did not come up goes to the next session, to the drawer, or stays (scenes marked skipped)
 - [x] F14 Review and Fit buttons; viewport remembered; Esc closes menus
 - [x] F15 The session's searchable text is rebuilt from its panels; old two-editor sessions are converted to boards
 - [x] F16 Session Log page: every session with its logs and plan, expandable
-- [ ] F17 Mentions of an NPC in panel text show the portrait
+- [x] F17 Mentions of an NPC in panel text show the portrait → Portraits in panel text since 2026-11-14.
 
 ### G. Encounters and VTT
 
@@ -216,7 +216,7 @@ List and builder
 - [x] G4 Encounter builder: party level (override, reset, mixed-level hint), treasure pace for the level
 - [x] G5 Builder search: creatures, hazards, starships; level range, rarity, traits; both games' creatures usable
 - [x] G6 Builder selection: counts, weak/elite, XP per slot, "too strong / too weak" warnings, threat meter with budgets
-- [ ] G7 Build creature (GM Core tables) from the builder
+- [x] G7 Build creature (GM Core tables) from the builder → The encounter builder opens the creature builder (`BuilderPage.vue`).
 - [x] G8 Starship encounter switch with small-crew budgets and the concierge variant
 - [x] G9 "Create encounter" places party tokens and enemies on free squares of a new prepared encounter; the selection is kept per campaign until cleared
 
@@ -293,7 +293,7 @@ Map maker
 - [x] H6 Award XP: accomplishment sizes (10/30/80), who, reason; reaching 1,000 XP prompts a level-up; log with undo
 - [x] H7 Companion builder (animal, robot, drone): writes a homebrew creature that follows the companion's level and links its token
 - [x] H8 Earn Income per member: task level, proficiency, days, roll; pay goes into the purse as a correction
-- [ ] H9 Level-up offers to linked Play Buddy players ("level N offered")
+- [x] H9 Level-up offers to linked Play Buddy players ("level N offered") → A linked character's level-up waits as an offer (`levelUp` in `data/party.ts`).
 
 ### I. Inventory and wealth
 
@@ -319,7 +319,7 @@ Map maker
 - [x] J3 Vehicles as a compendium kind and as tokens worth no XP
 - [x] J4 Area Fire / Auto-Fire buttons on Strikes with those traits
 - [x] J5 Starship compendium kinds: starship, frame, battle station, station upgrade, expansion bay; the five starship conditions
-- [ ] J6 `scripts/techcore/build.sh` builds a private Tech Core pack from your PDF into `local/`
+- [x] J6 `scripts/techcore/build.sh` builds a private Tech Core pack from your PDF into `local/` → `scripts/techcore/build.sh` is there.
 - [x] J7 Starship page: several ships, one active; create from a frame, delete with confirm; level follows the party or is pinned
 - [x] J8 Ship sheet: HP/SP, AC, saves, speed, sensor range, conditions, "new at this level", notes, image
 - [x] J9 Battle stations: grade, helmed bonus, upgrades with limits, station actions; expansion bays
@@ -360,19 +360,19 @@ Map maker
 
 ### M. Import, export, data
 
-- [ ] M1 One drop zone (also file picker and paste) that recognises backups, campaign files, token files, homebrew, Play Buddy share files, DM's Tome exports and Foundry zips, and opens the right importer
-- [ ] M2 Files beyond the 512 MB string limit are read as a stream
-- [ ] M3 Import dialog: sections to include, merge (new ids, nothing overwritten) or replace (with confirm), progress log; one transaction, all or nothing
+- [x] M1 One drop zone (also file picker and paste) that recognises backups, campaign files, token files, homebrew, Play Buddy share files, DM's Tome exports and Foundry zips, and opens the right importer → The Import & Backup page takes a dropped or picked file and sends it on: backups and campaign files restore or add, homebrew and Play Buddy share files and Foundry `json-assets` zips go to their screens. DM's Tome exports: F3, cut. Token files: F10, cut.
+- [x] M2 Files beyond the 512 MB string limit are read as a stream → `services/files/jsonStream.ts`.
+- [-] M3 Import dialog: sections to include, merge (new ids, nothing overwritten) or replace (with confirm), progress log; one transaction, all or nothing → F18: restore a backup (replace, with confirm) or add its campaigns (new ids); progress and report.
 - [x] M4 Full backup export: campaigns, tokens, own compendium entries, overlays on synced entries, images
 - [x] M5 Campaign export (one or all) with the library tokens and map assets it uses
 - [x] M6 Markdown zip of a campaign (frontmatter, wiki links, GM-only switch); "Export for Claude" single file (GM-only switch) (flag F9)
 - [x] M7 Quest board export for players
-- [ ] M8 Token templates export (flag F10)
+- [-] M8 Token templates export (flag F10) → F10: cut.
 - [x] M9 Format guides to download (campaign and homebrew formats)
 - [x] M10 Database statistics
 - [x] M11 Image folder import: match files to compendium entries by name, review matches, set portraits or token art, optional JPEG conversion
-- [ ] M12 Re-compress stored images; clean up unused images (flag F11)
-- [ ] M13 DM's Tome import: from a file or straight from its database in the same browser; summary, already-imported warning, report (flag F3)
+- [-] M12 Re-compress stored images; clean up unused images (flag F11) → F11: images are downscaled only above a size limit, never converted on their own; unused images go once a day.
+- [-] M13 DM's Tome import: from a file or straight from its database in the same browser; summary, already-imported warning, report (flag F3) → F3: cut.
 - [x] M14 Wipe all data with two confirms
 
 ### N. GM screen
@@ -381,7 +381,7 @@ Map maker
 - [x] N2 Palette: bookmarks, quick widgets, entries by type, compendium search; drag or double-click to add; collapses to a rail
 - [x] N3 Shift+click selects several widgets to move as a group; deselect all; configure or remove a widget
 - [x] N4 Layout saved per campaign; reset to default, clear (scratchpad kept), "suggest a layout", named saved layouts (save, load, delete)
-- [ ] N5 Entry widgets, editable in place: session summary, NPC, location (details and map with drill-down), faction, quest, event, note, rumor, random table with Roll
+- [-] N5 Entry widgets, editable in place: session summary, NPC, location (details and map with drill-down), faction, quest, event, note, rumor, random table with Roll → The Desk (GM screen) was removed on 2026-11-30.
 - [x] N6 Tool widgets: encounter link, conditions grid, scratchpad, compendium entry, compendium lookup, timer (stopwatch, countdown), NPC generator (gender, ancestry, class, name; sources configurable), weather (own list, roll or pick), DC table (by level, adjustments, simple DCs, Recall Knowledge for a pinned creature)
 - [x] N7 Entry quick-view drawer; Esc leaves the screen
 
@@ -412,10 +412,10 @@ Map maker
 
 ### R. Settings
 
-- [ ] R1 Themes: dark, void, forest, light, parchment (flag F2)
+- [-] R1 Themes: dark, void, forest, light, parchment (flag F2) → F2: light and dark per skin, accent, interface size.
 - [x] R2 Accent: eight presets or a custom colour
 - [x] R3 Interface size: compact, normal, large; UI font: DM Sans, IM Fell, system (flag F2)
-- [ ] R4 Page animations, click sparks, ink-write switches (flag F1)
+- [-] R4 Page animations, click sparks, ink-write switches (flag F1) → F1: one "reduce motion" switch.
 - [x] R5 Shortcut list; About with version
 
 ### S. Offline and storage behaviour
@@ -423,8 +423,8 @@ Map maker
 - [x] S1 Everything works without a network after the first load (service worker caches the app, fonts are bundled)
 - [x] S2 The only network calls: the GitHub latest-release check on the sync page, URL images and tracks, Play Buddy on `127.0.0.1`
 - [x] S3 All data in IndexedDB; storage is asked to persist during the big imports
-- [ ] S4 StarTome and DM's Tome can share an origin without sharing data (prefixed names)
-- [ ] S5 Changes written in one tab or a worker show up in the others
+- [-] S4 StarTome and DM's Tome can share an origin without sharing data (prefixed names) → The new app's database is `startome-next`, apart from v0.42's `startome`; DM's Tome is cut (F3).
+- [x] S5 Changes written in one tab or a worker show up in the others → Dexie live queries, and a notice when another tab upgrades the database.
 
 ### T. Keyboard shortcuts (all in one place)
 
@@ -1112,7 +1112,7 @@ Everything left out or left open so far, gathered from the phase entries above. 
 
 **Left of Phase 8b**
 
-- The final parity audit (walking section 2 line by line and ticking what is verified).
+- ~~The final parity audit~~ done 2026-11-30: every line of section 2 is ticked, marked as decided, or open as a gap. The gaps: search does not reach encounters, graphs, session panels or other campaigns (E1), no `#tag` filter or campaign chip (E2), no "open in a new window" or pin from search results (E3), no party panel on the session board (F11).
 - "Waiting for other tabs to close" during a database upgrade (the second half of A12): there is only one database version so far, so there is nothing to wait for yet.
 
 **Small things not built** (say which you want; none is planned otherwise)
