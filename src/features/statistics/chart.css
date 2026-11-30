@@ -1,0 +1,9 @@
+.chart { margin: 0; display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; font-size: .92rem; }
+.plot { position: relative; min-width: 0; }
+svg { display: block; overflow: visible; }
+.grid line { stroke: var(--line); stroke-width: 1; }
+.grid text, .tick { fill: var(--text-faint, var(--text-dim)); font-size: 10.5px; font-family: var(--font-mono, inherit); }
+.tip { position: absolute; top: -.2rem; width: 120px; pointer-events: none; display: flex; flex-direction: column; gap: .05rem; padding: .3rem .5rem; background: var(--bg-raised); border: var(--frame); border-radius: var(--radius); box-shadow: var(--shadow); font-size: .8rem; z-index: 2; }
+details { font-size: .8rem; } summary { cursor: pointer; width: max-content; }
+table { border-collapse: collapse; margin-top: .3rem; width: 100%; max-width: 22rem; } td { padding: .1rem .4rem; border-bottom: 1px solid var(--line); } td.num { text-align: right; }

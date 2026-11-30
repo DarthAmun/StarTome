@@ -98,7 +98,7 @@ test('a new NPC opens with the generator: lock the name, roll again, and use it'
   const gen = page.getByTestId('npc-generator')
   await expect(gen).toBeVisible()
   const name = await gen.getByTestId('npc-name').locator('span').textContent()
-  await gen.getByRole('button', { name: 'Lock Name' }).click()
+  await gen.getByTestId('npc-name').getByRole('button', { name: 'Lock' }).click()
   for (let i = 0; i < 3; i++) await gen.getByTestId('npc-roll').click()
   await expect(gen.getByTestId('npc-name').locator('span')).toHaveText(name ?? '')
   await gen.getByRole('combobox', { name: 'Kind of NPC' }).selectOption('commoner')

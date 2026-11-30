@@ -1,5 +1,5 @@
 /** The places of the app: what the rail shows and the command bar can go to. */
-import { BookOpen, Database, Library, Music, Globe, Settings, Sunrise, Swords, Users } from 'lucide-vue-next'
+import { BookOpen, ChartColumn, Database, Library, Music, Globe, Settings, Sunrise, Swords, Users } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
 export interface Place {
@@ -20,6 +20,7 @@ export const PLACES: Place[] = [
   { name: 'sessions', label: 'Sessions', icon: BookOpen, campaign: true, phase: null, holds: 'Session boards, capture while you play, recap and review, the session log.', aliases: ['board', 'log'] },
   { name: 'encounters', label: 'Encounters', icon: Swords, campaign: true, phase: null, holds: 'Encounter list and builder, the battle map with tokens, fog, walls and combat, the map maker.', aliases: ['battle', 'combat', 'vtt', 'builder', 'map maker'] },
   { name: 'party', label: 'Party', icon: Users, campaign: true, phase: null, holds: 'Roster, levels and XP, inventory, wealth, the starship, the character-app link.', aliases: ['inventory', 'wealth', 'loot', 'starship', 'play buddy'] },
+  { name: 'statistics', label: 'Statistics', icon: ChartColumn, campaign: true, phase: null, holds: 'Entries written, sessions played, encounters, XP and treasure over time; the most named entries.', aliases: ['stats', 'numbers', 'charts', 'history'] },
   { name: 'compendium', label: 'Compendium', icon: Library, campaign: false, phase: null, holds: 'Items, creatures, spells and every other rules entry with stat blocks and rolls; Foundry sync and homebrew import.', aliases: ['rules', 'items', 'creatures', 'spells', 'feats', 'sync', 'homebrew'] },
 ]
 

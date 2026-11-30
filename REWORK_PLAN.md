@@ -52,7 +52,7 @@ Your answers after the review. Where they differ from the text further down, thi
 | F17 | Undecided, so kept as it is: scenes from other campaigns in the session drawer. |
 | F18 | As recommended: restore a backup, or add its campaigns. |
 | F19 | **Keep, and fix.** Regions are entries you use often. They live in World, can be created there **without a map**, hold notes like any entry, and can be placed on a map later (or drawn directly on one, as today). Checklist item C24 is corrected by this. |
-| F20 | The cross-campaign home goes. The idea behind it stays as a wish: a **Statistics** page (entries over time, sessions played, encounters and XP, treasure, most-linked entries). Not part of parity; built after the cut-over if you still want it. |
+| F20 | The cross-campaign home goes. The idea behind it stays as a wish: a **Statistics** page (entries over time, sessions played, encounters and XP, treasure, most-linked entries). Not part of parity; built after the cut-over if you still want it. **Built 2026-11-30 (1.5.0):** the Statistics place, per campaign or for all of them (`domain/statistics.ts`). |
 | F21 | Dead code removed. |
 
 **Questions**

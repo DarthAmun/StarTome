@@ -48,10 +48,10 @@ const empty = computed(() => !pools.value.ancestries.length)
     <p v-if="empty" class="faint">Sync the compendium to roll ancestries, heritages, backgrounds and classes from it.</p>
     <dl v-if="npc">
       <template v-for="f in NPC_FIELDS" :key="f">
-        <dt>{{ LABEL[f] }}</dt>
+        <dt :id="`npc-gen-${f}`">{{ LABEL[f] }}</dt>
         <dd :class="{ locked: locked.has(f) }" :data-test="`npc-${f}`">
           <span>{{ npc[f] || '—' }}<i v-if="f === 'role'" class="faint"> ({{ npc.roleKind === 'adventurer' ? 'class' : 'occupation' }})</i></span>
-          <button class="btn btn-ghost btn-icon" :title="locked.has(f) ? 'Unlock: roll it again' : 'Lock: keep it when rolling'" :aria-label="`${locked.has(f) ? 'Unlock' : 'Lock'} ${LABEL[f]}`" @click="toggle(f)">
+          <button class="btn btn-ghost btn-icon" :title="locked.has(f) ? 'Unlock: roll it again' : 'Lock: keep it when rolling'" :aria-label="locked.has(f) ? 'Unlock' : 'Lock'" :aria-describedby="`npc-gen-${f}`" @click="toggle(f)">
             <Lock v-if="locked.has(f)" :size="13" /><LockOpen v-else :size="13" />
           </button>
         </dd>
