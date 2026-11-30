@@ -83,3 +83,26 @@ test('in an encounter a linked token follows the app, rolls initiative there and
   await expect(row.locator('[data-hp="Groknar"]')).toHaveText('90')
   await expect.poll(async () => (await (await fetch(`${mock.url}/mock/state`)).json()).players[0].character.hp.current).toBe(90)
 })
+
+test('the session board shows the linked party in a corner, gives a hero point, and remembers where the panel sits', async ({ page }) => {
+  await pairAndLink(page, 'Linked board')
+  await page.getByRole('link', { name: 'Sessions' }).click()
+  await page.getByTestId('new-session').click()
+  const panel = page.getByTestId('board-party')
+  const row = panel.getByTestId('party-row-Groknar')
+  await expect(row).toContainText('98/112')
+  await expect(row).toContainText('+16')
+  const before = (await row.locator('.hero').textContent()) ?? ''
+  await row.getByTestId('party-hero').click()
+  await expect(row.locator('.hero')).not.toHaveText(before)
+
+  await expect(panel).toHaveClass(/top-right/)
+  await panel.getByTestId('party-move').click()
+  await panel.getByTestId('party-fold').click()
+  await expect(panel).toHaveClass(/bottom-right/)
+  await expect(panel.locator('table')).toHaveCount(0)
+  await page.waitForTimeout(300)
+  await page.reload()
+  await expect(page.getByTestId('board-party')).toHaveClass(/bottom-right/)
+  await expect(page.getByTestId('board-party').locator('table')).toHaveCount(0)
+})

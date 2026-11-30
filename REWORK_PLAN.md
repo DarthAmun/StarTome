@@ -179,9 +179,9 @@ History (flag F4)
 
 ### E. Search, commands, dice
 
-- [ ] E1 Global search (Ctrl/⌘+K): campaigns, entries (name, tags, text), compendium, encounters, graphs, session panels; word starts and typos → **Gap (audit 2026-11-30):** Ctrl+K finds places, the open campaign's entries (name, tags, text, typos and word starts), the compendium and campaigns, but not encounters, graphs, session panels or other campaigns' entries.
-- [ ] E2 `#tag` search; campaign context chip (click to unset) → **Gap (audit 2026-11-30):** tags are searched as words, but there is no `#tag` filter and no campaign chip.
-- [ ] E3 Result actions: open, open in a new window, bookmark; full keyboard navigation → **Gap (audit 2026-11-30):** Enter opens beside, Shift+Enter as a full page, arrows move; no "open in a new window" and no pin from the results (pin from the dock instead).
+- [x] E1 Global search (Ctrl/⌘+K): campaigns, entries (name, tags, text), compendium, encounters, graphs, session panels; word starts and typos → Closed 2026-11-30 (1.6.0): Ctrl+K finds entries of every campaign, encounters, relationship graphs and session panels (logs too), grouped by kind (`app/searchIndex.ts`).
+- [x] E2 `#tag` search; campaign context chip (click to unset) → Closed 2026-11-30 (1.6.0): `#tag` filters by tag start (`#vill` finds `#villain`), alone or with words; the campaign chip keeps search to the open campaign, × or Backspace searches all.
+- [x] E3 Result actions: open, open in a new window, bookmark; full keyboard navigation → Closed 2026-11-30 (1.6.0): Ctrl+Enter or the window button opens a result in a new window; Alt+Enter or the pin button puts it on the tray.
 - [x] E4 Command mode (`>`): goto (with aliases), add entry, find, set/unset campaign, theme, delete, edit attribute, append paragraph, rename, roll dice, DC lookup → Command words: new, roll (or bare dice), dc, rename, set, append, delete, favourite, light, dark; places by name and alias; campaigns by name. No separate `>` mode: the command is offered first as you type.
 - [x] E5 Dice panel: build a pool by clicking dice (right-click removes), modifier, roll, natural 20 / natural 1 callouts, history with clear
 - [x] E6 Rolls from text and stat blocks land in the dice panel with their follow-up buttons (apply damage and so on)
@@ -199,7 +199,7 @@ History (flag F4)
 - [x] F8 Encounter panel: Run opens the encounter and Back returns; "log it" writes the outcome
 - [x] F9 Random table panel: roll, turn the result into a log
 - [x] F10 Reward panel: award its XP to the party
-- [ ] F11 Party panel on the board (movable between corners, collapsible): Perception, saves, hero points from Play Buddy; offer a hero point → **Gap:** not built (listed in §11b, Play Buddy).
+- [x] F11 Party panel on the board (movable between corners, collapsible): Perception, saves, hero points from Play Buddy; offer a hero point → Closed 2026-11-30 (1.6.0): a party panel in a corner of the board (moves between corners, folds; remembered per campaign) with HP, AC, Perception, saves, hero points and conditions from Play Buddy, and Give a hero point (`PartyCorner.vue`).
 - [x] F12 Recap dialog when a session starts: last session's "players should know" logs to tick off; hero points for linked players
 - [x] F13 Finish dialog: prep that did not come up goes to the next session, to the drawer, or stays (scenes marked skipped)
 - [x] F14 Review and Fit buttons; viewport remembered; Esc closes menus
@@ -1112,7 +1112,7 @@ Everything left out or left open so far, gathered from the phase entries above. 
 
 **Left of Phase 8b**
 
-- ~~The final parity audit~~ done 2026-11-30: every line of section 2 is ticked, marked as decided, or open as a gap. The gaps: search does not reach encounters, graphs, session panels or other campaigns (E1), no `#tag` filter or campaign chip (E2), no "open in a new window" or pin from search results (E3), no party panel on the session board (F11).
+- ~~The final parity audit~~ done 2026-11-30: every line of section 2 is ticked or marked as decided. Its four gaps (search scope E1, `#tag` and campaign chip E2, new window and pin from search E3, party panel on the board F11) were closed the same day in 1.6.0.
 - "Waiting for other tabs to close" during a database upgrade (the second half of A12): there is only one database version so far, so there is nothing to wait for yet.
 
 **Small things not built** (say which you want; none is planned otherwise)
@@ -1120,7 +1120,7 @@ Everything left out or left open so far, gathered from the phase entries above. 
 - *World:* `{{` completion and links for recorded historical states (decision F4 cut their links).
 - *Compendium:* the Foundry sync still unpacks with JSZip (it works; switching to fflate would change nothing you see).
 - *Encounters:* no icon picker for conditions (tokens show conditions as coloured rings, not icons); the players' window gets the whole scene on each change instead of single changes (no slowness measured).
-- *Play Buddy:* everything is tested against the mock only, until Play Buddy implements draft 2 of the API; no party panel on the session board (the table bar shows HP, hero points and conditions); a condition cannot be taken off a player's character from here; no dialog to match an item by hand.
+- *Play Buddy:* everything is tested against the mock only, until Play Buddy implements draft 2 of the API; a condition cannot be taken off a player's character from here; no dialog to match an item by hand.
 - *Backup folder:* each backup is a complete zip, so images are written every time (about 450 MB per backup for your data, three kept) instead of being shared between backups. Sharing them means a second backup layout and a second restore path; worth it only if the size or the time bothers you.
 
 **Changed on purpose** (different from v0.42, not missing)

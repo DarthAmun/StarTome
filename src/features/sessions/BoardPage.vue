@@ -22,6 +22,7 @@ import { useLive } from '@/ui/useLive'
 import { useBoard } from './board'
 import BoardDrawer from './BoardDrawer.vue'
 import CaptureBar from './CaptureBar.vue'
+import PartyCorner from './PartyCorner.vue'
 import FinishDialog from './FinishDialog.vue'
 import FrameNode from './FrameNode.vue'
 import PanelEditor from './PanelEditor.vue'
@@ -185,6 +186,7 @@ function onKey(e: KeyboardEvent) { if (e.key === 'Escape') { menu.value = null }
 
     <div class="canvas" data-test="session-board">
       <VueFlow id="session-board" :nodes="nodes" :edges="flowEdges" :node-types="nodeTypes" :default-viewport="session.data.viewport" :min-zoom="0.15" :max-zoom="2" :elevate-nodes-on-select="false" @node-drag-stop="onDragStop" @connect="onConnect" @edge-click="onEdgeClick" @pane-context-menu="onPaneMenu" @pane-click="menu = null; board.select(null)" @move-end="onMoveEnd" />
+      <PartyCorner :campaign-id="campaignId" />
       <p v-if="!panels.length" class="empty-note faint">An empty board. Add a scene to start, or place something from the drawer.</p>
       <div v-if="menu" class="menu panel" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" role="menu">
         <button v-for="k in PANEL_ORDER" :key="k" @click="add(k, menu.at)">{{ PANEL_CONFIG[k].label }}</button>
