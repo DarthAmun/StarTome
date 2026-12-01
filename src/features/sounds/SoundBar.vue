@@ -36,9 +36,12 @@ async function openDevices() { menu.value = menu.value === 'devices' ? 'none' : 
 </template>
 
 <style scoped>
-.soundbar { position: fixed; right: 1rem; bottom: calc(var(--tray-h) + .5rem); z-index: 20; display: flex; align-items: center; gap: .3rem; padding: .3rem .5rem; box-shadow: var(--shadow); max-width: min(52rem, 92vw); }
+.soundbar {
+  position: fixed; right: calc(var(--gutter) * 3); bottom: calc(var(--tray-h) + var(--gutter) * 3); z-index: var(--z-pop); display: flex; align-items: center; gap: .3rem; padding: .3rem .5rem; max-width: min(52rem, 92vw);
+  background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--glass-line-strong); border-radius: var(--radius-pill); box-shadow: var(--shadow-pop), var(--glass-hi);
+}
 .what { display: flex; flex-direction: column; width: 11rem; min-width: 0; line-height: 1.15; } .what b, .what small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .err { color: var(--danger); }
-.seek { width: 9rem; } .vol { width: 5rem; } .time { font-size: .76rem; white-space: nowrap; } .on { color: var(--accent); }
-.menu { position: absolute; right: 0; bottom: 100%; margin-bottom: .3rem; display: flex; flex-direction: column; padding: .3rem; min-width: 12rem; max-height: 50vh; overflow: auto; box-shadow: var(--shadow); }
+.seek { width: 9rem; } .vol { width: 5rem; } .seek, .vol { accent-color: var(--accent); } .time { font-size: .76rem; white-space: nowrap; } .on { color: var(--accent-text); }
+.menu { position: absolute; right: 0; bottom: 100%; margin-bottom: .4rem; display: flex; flex-direction: column; padding: .3rem; min-width: 12rem; max-height: 50vh; overflow: auto; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)); border-color: var(--glass-line-strong); box-shadow: var(--shadow-pop), var(--glass-hi); animation: st-rise var(--speed-2) var(--ease-enter); }
 .menu button { background: none; border: 0; text-align: left; padding: .25rem .5rem; border-radius: var(--radius); } .menu button:hover { background: var(--bg-hover); } .menu span { padding: .25rem .5rem; }
 </style>

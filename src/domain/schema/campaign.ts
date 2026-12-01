@@ -33,6 +33,8 @@ export const zCampaign = z.object({
   description: z.string().default(''),
   game: zGameId,
   banner: zImageRef.nullable().default(null),
+  /** A small square picture for the campaign: the rail's tile, the campaign cards. Null shows the initial. */
+  icon: zImageRef.nullable().default(null),
   rules: zCampaignRules,
   characterLink: zCampaignLink.nullable().default(null),
   createdAt: zIso,

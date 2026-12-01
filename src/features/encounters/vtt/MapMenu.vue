@@ -107,7 +107,7 @@ onBeforeUnmount(() => { document.removeEventListener('mousedown', outside); docu
 </template>
 
 <style scoped>
-.menu { position: fixed; z-index: 40; width: 240px; padding: .3rem; display: flex; flex-direction: column; box-shadow: var(--shadow); max-height: 80vh; overflow: auto; }
+.menu { position: fixed; z-index: 40; width: 240px; padding: .3rem; display: flex; flex-direction: column; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border-color: var(--glass-line-strong); box-shadow: var(--shadow-pop), var(--glass-hi); max-height: 80vh; overflow: auto; animation: st-fade var(--speed-1) var(--ease-enter); }
 header { padding: .2rem .5rem .3rem; font-family: var(--font-title); color: var(--accent); }
 button { background: none; border: 0; text-align: left; padding: .3rem .5rem; border-radius: var(--radius); }
 button:hover { background: var(--bg-hover); } button.danger { color: var(--danger); }

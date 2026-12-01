@@ -1,8 +1,19 @@
 /*
- * Design tokens. One layout, two skins chosen by the campaign's game
- * (REWORK_PLAN.md §6): Tome for Pathfinder, Star for Starfinder, each in a
- * dark and a light mode. Components use these variables and nothing else for
- * colour, type and shape, so a skin is this file and no component CSS.
+ * Design tokens, the "glass" visual layer. One layout, two skins chosen by the
+ * campaign's game (REWORK_PLAN.md §6): Tome for Pathfinder, Star for
+ * Starfinder, each in a dark and a light mode. Components use these variables
+ * and nothing else for colour, type, shape and motion, so a skin is this file.
+ *
+ * Material: one ambient-lit canvas, then frosted layers over it.
+ *   canvas + ambient → chrome glass (rail, top bar, tray, table bar)
+ *                    → panel glass (groups inside a page)
+ *                    → dock glass (floating, blurred, shadowed)
+ *                    → pop glass (command bar, menus, dialogs, notices)
+ * Elevation reads from fill opacity, blur and shadow, not from hue.
+ *
+ * The older names (--bg-raised, --line, --shadow, --wash …) are kept as
+ * aliases at the bottom so every component still renders; --bg-raised stays
+ * opaque on purpose, because menus and pop-ups across the app float on it.
  */
 
 :root {
@@ -13,81 +24,246 @@
   --bar-h: 46px;
   --tray-h: 38px;
   --dock-w: min(460px, 38vw);
-  --ease: cubic-bezier(.2, .7, .2, 1);
-  --speed: 140ms;
+  --gutter: 8px;                 /* the gap between floating layers */
 
-  /* Entry types keep one colour each in both skins, tuned per mode below */
-  --t-session: #a98be0; --t-note: #7fa6e0; --t-npc: #86c06a; --t-location: #c79be0; --t-faction: #e0706a;
-  --t-quest: #e59a55; --t-event: #5dbbe0; --t-random-table: #e0c35a; --t-rumor: #d182b4; --t-region: #6ccf9c;
+  /* Motion: quiet, and never in the way */
+  --speed-1: 120ms;    /* micro: hover, press, toggles, selection, tab swap, every exit */
+  --speed-2: 220ms;    /* panels: command bar, pop-ups, dialogs, notices, page content */
+  --speed-3: 320ms;    /* layout: the dock, the table bar arriving */
+  --speed-glow: 1200ms;/* afterglow: a background fading back */
+  --ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --ease-move: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: linear(0, .32 8%, .76 19%, 1.025 34%, 1.012 46%, .998 62%, 1);  /* a gentle settle, ~2% overshoot */
+
+  --blur-1: 18px;      /* chrome */
+  --blur-2: 28px;      /* dock */
+  --blur-3: 40px;      /* pop */
+
+  --z-page: 0; --z-dock: 20; --z-chrome: 30; --z-pop: 40; --z-dialog: 50; --z-toast: 60;
 }
 
 :root[data-size='compact'] { --size: 13px; }
 :root[data-size='large'] { --size: 16px; }
-:root[data-motion='reduced'] { --speed: 0ms; }
 
-/* ── Tome: ink, paper, brass ─────────────────────────────────────────────── */
-:root[data-skin='tome'] {
+/* ── Tome: candle-lit glass, brass and ember ─────────────────────────────── */
+[data-skin='tome'] {
   --font-title: 'Cinzel', 'Times New Roman', serif;
   --font-read: 'IM Fell English', Georgia, serif;
-  --title-transform: none;
-  --title-tracking: .04em;
-  --title-weight: 600;
-  --radius: 3px;
-  --frame: 1px solid var(--line);
-  --skin-accent: #c9973a;
-  --accent-2: #a3423a;
+  --title-transform: none; --title-tracking: .03em; --title-weight: 600;
+  --radius: 8px; --radius-lg: 14px; --radius-xl: 18px; --radius-pill: 999px;
+  --skin-accent: #d9a84e;
+  --accent-2: #b04a3e;
+  /* Flavour: paper settling, a drift and a soft blur, no overshoot on content */
+  --enter-opacity: 0; --enter-dx: 18px; --enter-dy: 8px; --enter-scale: .985; --enter-blur: 6px;
+  --enter-clip-x: inset(0); --enter-clip-y: inset(0);
+  --live-pulse: st-breathe 2.8s ease-in-out infinite;
 }
-:root[data-skin='tome'][data-mode='dark'] {
-  --bg: #15120f; --bg-raised: #1e1a15; --bg-sunken: #0f0d0a; --bg-hover: #29231b;
-  --line: #322a20; --line-strong: #54462f;
-  --text: #ebe1cd; --text-dim: #b5a78d; --text-faint: #7d705b;
-  --shadow: 0 10px 30px rgb(0 0 0 / .55);
-  --ok: #86c06a; --warn: #e0b04a; --danger: #d9614f;
-  --wash: radial-gradient(1200px 500px at 20% -10%, rgb(201 151 58 / .07), transparent 60%);
+[data-skin='tome'][data-mode='dark'] {
+  --canvas: #100d0a;
+  --ambient-base:
+    radial-gradient(1100px 700px at 94% -14%, rgb(222 142 62 / .22), transparent 62%),
+    radial-gradient(820px 620px at -8% 110%, rgb(176 74 62 / .15), transparent 60%),
+    radial-gradient(620px 420px at 46% 42%, rgb(217 168 78 / .05), transparent 70%);
+  --glass-chrome: linear-gradient(180deg, rgb(255 240 220 / .06), rgb(255 240 220 / .03));
+  --glass-panel:  linear-gradient(180deg, rgb(255 240 220 / .055), rgb(255 240 220 / .022));
+  --glass-dock:   linear-gradient(180deg, rgb(44 35 27 / .80), rgb(25 20 15 / .86));
+  --glass-pop:    linear-gradient(180deg, rgb(52 42 32 / .92), rgb(31 25 19 / .94));
+  --glass-line: rgb(255 235 205 / .08); --glass-line-strong: rgb(255 235 205 / .15);
+  --glass-hi: inset 0 1px 0 rgb(255 240 220 / .08);
+  --well: rgb(0 0 0 / .28);
+  --dot-color: rgb(255 235 205 / .07);
+  --text: #efe7d8; --text-dim: #bdb19d; --text-faint: #938775;
+  --ok: #93cf7a; --warn: #e8bb5a; --danger: #f07a6a; --live: #e8714d;
+  --on-fill: #1a1206;
+  --shadow-dock: 0 30px 80px -20px rgb(0 0 0 / .72), 0 0 0 1px rgb(255 235 205 / .05);
+  --shadow-pop: 0 24px 60px -12px rgb(0 0 0 / .66);
+  --shadow-dialog: 0 40px 100px -20px rgb(0 0 0 / .8);
+  --scrim: rgb(10 7 4 / .46);
 }
-:root[data-skin='tome'][data-mode='light'] {
-  --bg: #efe6d2; --bg-raised: #f8f1e1; --bg-sunken: #e3d8c0; --bg-hover: #e8dcc2;
-  --line: #d2c5a8; --line-strong: #a8956c;
-  --text: #2b2117; --text-dim: #5d5040; --text-faint: #8b7c66;
-  --skin-accent: #8a5a10; --accent-2: #7d2a25;
-  --shadow: 0 10px 30px rgb(60 40 10 / .18);
-  --ok: #3f7a2a; --warn: #9a6a08; --danger: #a8372b;
-  --wash: radial-gradient(1200px 500px at 20% -10%, rgb(138 90 16 / .08), transparent 60%);
-  --t-session: #6b4bb0; --t-note: #3a66ad; --t-npc: #3f7a2a; --t-location: #8a4bb0; --t-faction: #a8372b;
-  --t-quest: #a85a14; --t-event: #1f7fa8; --t-random-table: #8a6d08; --t-rumor: #a0437f; --t-region: #1f8a57;
+[data-skin='tome'][data-mode='light'] {
+  --canvas: #f2ebdf;
+  --ambient-base:
+    radial-gradient(1100px 700px at 94% -14%, rgb(232 162 72 / .30), transparent 62%),
+    radial-gradient(820px 620px at -8% 110%, rgb(206 112 92 / .18), transparent 60%),
+    radial-gradient(620px 420px at 46% 42%, rgb(255 255 255 / .35), transparent 70%);
+  --glass-chrome: linear-gradient(180deg, rgb(255 255 255 / .62), rgb(255 255 255 / .44));
+  --glass-panel:  linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / .36));
+  --glass-dock:   linear-gradient(180deg, rgb(255 252 246 / .84), rgb(250 245 236 / .88));
+  --glass-pop:    linear-gradient(180deg, rgb(255 253 248 / .95), rgb(250 246 238 / .96));
+  --glass-line: rgb(80 55 20 / .10); --glass-line-strong: rgb(80 55 20 / .18);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / .85);
+  --well: rgb(80 55 20 / .06);
+  --dot-color: rgb(80 55 20 / .09);
+  --text: #2a2016; --text-dim: #5b4d3b; --text-faint: #6f604b;
+  --skin-accent: #9a6614; --accent-2: #8e3027;
+  --ok: #3f7a2a; --warn: #8f6206; --danger: #b03a2c; --live: #b8452a;
+  --on-fill: #fffaf0;
+  --shadow-dock: 0 30px 70px -24px rgb(90 60 20 / .30), 0 0 0 1px rgb(80 55 20 / .06);
+  --shadow-pop: 0 20px 50px -16px rgb(90 60 20 / .26);
+  --shadow-dialog: 0 40px 90px -24px rgb(90 60 20 / .34);
+  --scrim: rgb(80 60 30 / .18);
 }
 
-/* ── Star: console, signal colours, hairlines ────────────────────────────── */
-:root[data-skin='star'] {
+/* ── Star: deep-space glass, cyan and violet light ───────────────────────── */
+[data-skin='star'] {
   --font-title: 'Chakra Petch', 'DM Sans', sans-serif;
   --font-read: 'DM Sans', system-ui, sans-serif;
-  --title-transform: uppercase;
-  --title-tracking: .09em;
-  --title-weight: 600;
-  --radius: 1px;
-  --frame: 1px solid var(--line);
-  --skin-accent: #4cc9f0;
-  --accent-2: #f5a524;
+  --title-transform: uppercase; --title-tracking: .08em; --title-weight: 600;
+  --radius: 6px; --radius-lg: 12px; --radius-xl: 14px; --radius-pill: 999px;
+  --skin-accent: #5cc8f5;
+  --accent-2: #a594ff;
+  /* Flavour: a console powering up, no drift, a quick scale and focus pull */
+  --ease-enter: cubic-bezier(.16, 1, .3, 1);
+  --enter-opacity: 0; --enter-dx: 0px; --enter-dy: 0px; --enter-scale: .97; --enter-blur: 10px;
+  --enter-clip-x: inset(0); --enter-clip-y: inset(0);
+  --live-pulse: st-blip 1.6s steps(2, jump-none) infinite;
 }
-:root[data-skin='star'][data-mode='dark'] {
-  --bg: #070b12; --bg-raised: #0d141f; --bg-sunken: #04070c; --bg-hover: #142032;
-  --line: #1a2738; --line-strong: #2f4662;
-  --text: #d8e4f2; --text-dim: #8fa4bb; --text-faint: #586a80;
-  --shadow: 0 10px 30px rgb(0 0 0 / .6);
-  --ok: #5fe0a0; --warn: #f5a524; --danger: #ff5d6c;
-  --wash: linear-gradient(180deg, rgb(76 201 240 / .05), transparent 220px);
+[data-skin='star'][data-mode='dark'] {
+  --canvas: #07090e;
+  --ambient-base:
+    radial-gradient(1100px 700px at 90% -16%, rgb(76 201 240 / .18), transparent 62%),
+    radial-gradient(900px 650px at -10% 112%, rgb(124 92 255 / .17), transparent 60%),
+    radial-gradient(520px 400px at 56% 46%, rgb(76 201 240 / .04), transparent 70%);
+  --glass-chrome: linear-gradient(180deg, rgb(220 235 255 / .055), rgb(220 235 255 / .025));
+  --glass-panel:  linear-gradient(180deg, rgb(220 235 255 / .05), rgb(220 235 255 / .02));
+  --glass-dock:   linear-gradient(180deg, rgb(20 27 40 / .80), rgb(10 14 22 / .86));
+  --glass-pop:    linear-gradient(180deg, rgb(24 32 47 / .92), rgb(14 19 29 / .94));
+  --glass-line: rgb(200 225 255 / .08); --glass-line-strong: rgb(200 225 255 / .15);
+  --glass-hi: inset 0 1px 0 rgb(220 240 255 / .08);
+  --well: rgb(0 0 0 / .32);
+  --dot-color: rgb(200 225 255 / .07);
+  --text: #e3e9f3; --text-dim: #9ca8bc; --text-faint: #7e8aa0;
+  --ok: #62e3a4; --warn: #ffd45e; --danger: #ff6b7a; --live: #f5a524;
+  --on-fill: #03121a;
+  --shadow-dock: 0 30px 80px -20px rgb(0 0 0 / .78), 0 0 0 1px rgb(120 200 255 / .07);
+  --shadow-pop: 0 24px 60px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(120 200 255 / .05);
+  --shadow-dialog: 0 40px 100px -20px rgb(0 0 0 / .82);
+  --scrim: rgb(3 5 10 / .5);
 }
-:root[data-skin='star'][data-mode='light'] {
-  --bg: #e8eef5; --bg-raised: #f6f9fc; --bg-sunken: #dbe4ee; --bg-hover: #dfe8f2;
-  --line: #c2cfdd; --line-strong: #8ea3ba;
-  --text: #0e1926; --text-dim: #44576b; --text-faint: #74879b;
-  --skin-accent: #0a7ea6; --accent-2: #b86a00;
-  --shadow: 0 10px 30px rgb(20 40 70 / .16);
-  --ok: #0f8a55; --warn: #a86200; --danger: #c22a3b;
-  --wash: linear-gradient(180deg, rgb(10 126 166 / .06), transparent 220px);
-  --t-session: #6b4bb0; --t-note: #3a66ad; --t-npc: #3f7a2a; --t-location: #8a4bb0; --t-faction: #a8372b;
-  --t-quest: #a85a14; --t-event: #1f7fa8; --t-random-table: #8a6d08; --t-rumor: #a0437f; --t-region: #1f8a57;
+[data-skin='star'][data-mode='light'] {
+  --canvas: #eef1f8;
+  --ambient-base:
+    radial-gradient(1100px 700px at 90% -16%, rgb(110 175 255 / .30), transparent 62%),
+    radial-gradient(900px 650px at -10% 112%, rgb(184 142 255 / .28), transparent 60%),
+    radial-gradient(520px 400px at 56% 46%, rgb(255 255 255 / .4), transparent 70%);
+  --glass-chrome: linear-gradient(180deg, rgb(255 255 255 / .64), rgb(255 255 255 / .46));
+  --glass-panel:  linear-gradient(180deg, rgb(255 255 255 / .56), rgb(255 255 255 / .38));
+  --glass-dock:   linear-gradient(180deg, rgb(252 253 255 / .85), rgb(244 247 252 / .89));
+  --glass-pop:    linear-gradient(180deg, rgb(255 255 255 / .96), rgb(247 249 253 / .97));
+  --glass-line: rgb(20 40 80 / .10); --glass-line-strong: rgb(20 40 80 / .18);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / .9);
+  --well: rgb(20 40 80 / .06);
+  --dot-color: rgb(20 40 80 / .09);
+  --text: #0f1726; --text-dim: #43506a; --text-faint: #5a6780;
+  --skin-accent: #0a7ea6; --accent-2: #6a4fd6;
+  --ok: #0f7a4b; --warn: #8f5600; --danger: #c22a3b; --live: #b05e00;
+  --on-fill: #f7fbff;
+  --shadow-dock: 0 30px 70px -24px rgb(20 40 80 / .26), 0 0 0 1px rgb(20 40 80 / .05);
+  --shadow-pop: 0 20px 50px -16px rgb(20 40 80 / .22);
+  --shadow-dialog: 0 40px 90px -24px rgb(20 40 80 / .3);
+  --scrim: rgb(20 30 60 / .16);
 }
 
-/* Your accent colour, when set, replaces the skin's own */
-:root { --accent: var(--user-accent, var(--skin-accent)); --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --accent-ink: var(--bg); }
+/* ── Derived: computed wherever a skin applies ───────────────────────────── */
+[data-skin] {
+  --fill-lmin: .68; --fill-lmax: .84; --ink-lmin: .76; --ink-lmax: .90; --focus-l: .84; --hover-dl: .05;
+  --t-l: .79; --t-c: .11;
+
+  /* Your accent colour, when set, replaces the skin's own; lightness is clamped so no pick breaks contrast */
+  --accent-raw: var(--user-accent, var(--skin-accent));
+  --accent: oklch(from var(--accent-raw) clamp(var(--fill-lmin), l, var(--fill-lmax)) min(c, .16) h);
+  --accent-hover: oklch(from var(--accent) calc(l + var(--hover-dl)) c h);
+  --accent-text: oklch(from var(--accent-raw) clamp(var(--ink-lmin), l, var(--ink-lmax)) min(c, .15) h);
+  --accent-ink: var(--on-fill);
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 45%, var(--glass-line));
+  --accent-grad: linear-gradient(180deg, oklch(from var(--accent) calc(l + .07) c h), var(--accent));
+  --accent-glow: 0 8px 24px -8px color-mix(in oklab, var(--accent) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .35);
+
+  --heading: var(--accent-text);
+  --link: color-mix(in oklab, var(--accent-text) 55%, var(--text));
+  --link-line: var(--accent-line);
+  --focus: oklch(from var(--accent-raw) var(--focus-l) min(c, .12) h);
+  --focus-ring: 0 0 0 1px var(--canvas), 0 0 0 3px color-mix(in oklab, var(--focus) 80%, transparent), 0 0 18px 2px color-mix(in oklab, var(--focus) 28%, transparent);
+  --focus-inset: inset 0 0 0 1.5px var(--focus);
+  --select-bg: color-mix(in oklab, var(--accent) 15%, transparent);
+  --select-hi: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 0 0 1px color-mix(in oklab, var(--accent) 26%, transparent);
+  --select-edge: var(--accent);
+  --bg-hover: color-mix(in oklab, var(--text) 6%, transparent);
+  --bg-active: color-mix(in oklab, var(--text) 10%, transparent);
+  --tab-active: color-mix(in oklab, var(--text) 10%, transparent);
+
+  --ok-soft: color-mix(in oklab, var(--ok) 15%, transparent);
+  --warn-soft: color-mix(in oklab, var(--warn) 15%, transparent);
+  --danger-soft: color-mix(in oklab, var(--danger) 15%, transparent);
+  --live-soft: color-mix(in oklab, var(--live) 16%, transparent);
+  --live-line: color-mix(in oklab, var(--live) 40%, var(--glass-line));
+  --live-glow: radial-gradient(520px 120px at 12% 0%, color-mix(in oklab, var(--live) 24%, transparent), transparent 72%);
+  --live-ambient: radial-gradient(1000px 300px at 50% -8%, color-mix(in oklab, var(--live) 18%, transparent), transparent 70%);
+
+  --ambient: var(--ambient-base);
+  --dots: radial-gradient(circle at 1px 1px, var(--dot-color) 1px, transparent 1.6px);
+  --skeleton: linear-gradient(90deg, color-mix(in oklab, var(--text) 6%, transparent), color-mix(in oklab, var(--text) 10%, transparent), color-mix(in oklab, var(--text) 6%, transparent));
+
+  /* Entry types: one hue each, the same lightness and chroma, so none shouts louder than another */
+  --t-session:      oklch(var(--t-l) var(--t-c) 290);
+  --t-location:     oklch(var(--t-l) var(--t-c) 325);
+  --t-rumor:        oklch(var(--t-l) var(--t-c) 0);
+  --t-faction:      oklch(var(--t-l) var(--t-c) 25);
+  --t-quest:        oklch(var(--t-l) var(--t-c) 55);
+  --t-random-table: oklch(var(--t-l) var(--t-c) 95);
+  --t-npc:          oklch(var(--t-l) var(--t-c) 140);
+  --t-region:       oklch(var(--t-l) var(--t-c) 175);
+  --t-event:        oklch(var(--t-l) var(--t-c) 215);
+  --t-note:         oklch(var(--t-l) var(--t-c) 255);
+
+  --speed: var(--speed-1); --ease: var(--ease-enter);
+
+  /* Older names, kept so every component renders; prefer the glass names in new CSS */
+  --bg: var(--canvas);
+  --bg-raised: color-mix(in oklab, var(--canvas), var(--text) 7%);
+  --bg-sunken: var(--well);
+  --line: var(--glass-line); --line-strong: var(--glass-line-strong);
+  --frame: 1px solid var(--glass-line);
+  --shadow: var(--shadow-pop);
+  --wash: none;
+}
+[data-skin][data-mode='light'] {
+  --fill-lmin: .40; --fill-lmax: .54; --ink-lmin: .36; --ink-lmax: .48; --focus-l: .48; --hover-dl: -.05;
+  --t-l: .50; --t-c: .13;
+  --accent-glow: 0 8px 22px -8px color-mix(in oklab, var(--accent) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / .3);
+  --bg-raised: color-mix(in oklab, var(--canvas), white 62%);
+}
+
+/* Browsers without relative colours: the accent as picked */
+@supports not (color: oklch(from red l c h)) {
+  [data-skin] {
+    --accent: var(--accent-raw); --accent-hover: var(--accent-raw); --accent-text: var(--accent-raw); --focus: var(--accent-raw);
+    --accent-grad: var(--accent-raw);
+  }
+}
+
+/* ── Running: the ambient light turns toward the live hue ────────────────── */
+[data-skin][data-running='true'] {
+  --ambient: var(--live-ambient), var(--ambient-base);
+}
+
+/* ── Reduced motion: state changes and opacity only ──────────────────────── */
+[data-motion='reduced'][data-skin], [data-motion='reduced'] [data-skin] {
+  --speed-1: 0ms; --speed-2: 120ms; --speed-3: 120ms;
+  --ease-spring: var(--ease-move);
+  --enter-dx: 0px; --enter-dy: 0px; --enter-scale: 1; --enter-blur: 0px;
+  --live-pulse: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) [data-skin], :root:not([data-motion='full'])[data-skin] {
+    --speed-1: 0ms; --speed-2: 120ms; --speed-3: 120ms;
+    --ease-spring: var(--ease-move);
+    --enter-dx: 0px; --enter-dy: 0px; --enter-scale: 1; --enter-blur: 0px;
+    --live-pulse: none;
+  }
+}
+/* No blur available: the glass becomes tinted solid in the same tones */
+@supports not (backdrop-filter: blur(1px)) {
+  [data-skin] { --blur-1: 0px; --blur-2: 0px; --blur-3: 0px; }
+}

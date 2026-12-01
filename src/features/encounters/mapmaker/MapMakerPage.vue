@@ -291,23 +291,23 @@ async function save() {
 
 <template>
   <div v-if="found" class="mm">
-    <header class="top">
+    <header class="top ws-bar">
       <button class="btn btn-ghost btn-icon" title="Back to the encounter" @click="router.push({ name: 'encounter', params: { campaignId, encounterId } })"><ArrowLeft :size="16" /></button>
       <h2>Map maker <span class="faint">· {{ name }}</span></h2>
-      <div class="seg" role="toolbar" aria-label="Tools"><button v-for="t in TOOLS" :key="t.id" :class="{ on: tool === t.id && !placing }" :title="`${t.label} (${t.key.toUpperCase()}): ${t.hint}`" :data-tool="t.id" :aria-label="t.label" @click="ed.setTool(t.id)"><component :is="t.icon" :size="16" /></button></div>
+      <div class="segmented lit tools" role="toolbar" aria-label="Tools"><button v-for="t in TOOLS" :key="t.id" :class="{ on: tool === t.id && !placing }" :title="`${t.label} (${t.key.toUpperCase()}): ${t.hint}`" :data-tool="t.id" :aria-label="t.label" @click="ed.setTool(t.id)"><component :is="t.icon" :size="16" /></button></div>
       <button class="btn btn-icon" title="Undo (Ctrl+Z)" :disabled="!undoStack.length" data-test="mm-undo" @click="ed.undo()"><Undo2 :size="15" /></button>
       <button class="btn btn-icon" title="Redo (Ctrl+Y)" :disabled="!redoStack.length" @click="ed.redo()"><Redo2 :size="15" /></button>
       <span class="grow" />
       <label class="faint">Size <input v-model.number="cols" type="number" :min="MIN_SIZE" :max="MAX_SIZE" class="input num" aria-label="Columns" @change="resizeAll" /> × <input v-model.number="rows" type="number" :min="MIN_SIZE" :max="MAX_SIZE" class="input num" aria-label="Rows" @change="resizeAll" /></label>
       <button class="btn" @click="startOver">Start over</button>
       <button class="btn btn-icon" title="Zoom out (−)" @click="ed.zoomBy(0.8)">−</button>
-      <button class="btn" title="Fit (0)" @click="ed.fit()">{{ Math.round((zoom / ZOOM_BASE) * 100) }}%</button>
+      <button class="btn zoom-pct" title="Fit (0)" @click="ed.fit()">{{ Math.round((zoom / ZOOM_BASE) * 100) }}%</button>
       <button class="btn btn-icon" title="Zoom in (+)" @click="ed.zoomBy(1.25)">+</button>
       <label class="dim" title="Walls along solid tiles and doors across door tiles; replaces the walls made the last time, keeps the ones you drew"><input v-model="makeWalls" type="checkbox" /> Make walls</label>
       <button class="btn btn-primary" :disabled="saving" data-test="mm-save" @click="save">{{ saving ? 'Saving…' : 'Use as encounter map' }}</button>
     </header>
 
-    <aside class="tiles">
+    <aside class="tiles ws-pane">
       <template v-for="[group, list] in ([['Tiles', fantasy], ['Starship', scifi]] as [string, TileDef[]][])" :key="group">
         <span class="eyebrow">{{ group }}</span>
         <button v-for="t in list" :key="t.id" class="tile" :class="{ on: brushOn(t.id as TileId) }" :title="t.label" :data-tile="t.id" @click="ed.pickTile(t.id as TileId)">
@@ -322,10 +322,10 @@ async function save() {
       <button class="btn add-tile" data-test="mm-new-tile" title="A tile from an image: floor, wall, door or window" @click="tileDialog = { asset: null }">+ Image tile</button>
     </aside>
 
-    <div ref="viewEl" class="view" :class="{ grabbing: panning, grab: spaceDown || (tool === 'pan' && !placing), plain: tool === 'select' && !placing }">
+    <div ref="viewEl" class="view ws-stage" :class="{ grabbing: panning, grab: spaceDown || (tool === 'pan' && !placing), plain: tool === 'select' && !placing }">
       <canvas ref="canvasEl" data-test="mm-canvas" @pointerdown="ed.down" @pointermove="ed.move" @pointerup="ed.up" @pointercancel="ed.up" @wheel.prevent="ed.wheel" @contextmenu.prevent />
       <p class="hint">{{ hint }}</p>
-      <div class="floors panel" data-test="mm-floors">
+      <div class="floors ws-float" data-test="mm-floors">
         <template v-for="i in [...stack.keys()].reverse()" :key="stack[i]!.key">
           <div v-if="i === cur" class="floor on">
             <input class="input" :value="stack[i]!.name" aria-label="Floor name" @change="rename" @keydown.enter="($event.target as HTMLInputElement).blur()" />
@@ -340,7 +340,7 @@ async function save() {
         </div>
         <p v-if="current?.uploaded && current.map === current.original" class="faint note">This floor has an uploaded image: it stays unless you paint here.</p>
       </div>
-      <div v-if="selected" class="sel panel" data-test="mm-selected">
+      <div v-if="selected" class="sel ws-float" data-test="mm-selected">
         <label>W <input class="input num" type="number" step="0.5" :value="selected.w" @change="size('w', $event)" /></label>
         <label>H <input class="input num" type="number" step="0.5" :value="selected.h" @change="size('h', $event)" /></label>
         <label>° <input class="input num" type="number" step="15" :value="selected.rotation" @change="ed.patchSelected({ rotation: ((num($event) % 360) + 360) % 360 })" /></label>
@@ -354,32 +354,34 @@ async function save() {
       </div>
     </div>
 
-    <AssetLibrary class="assets" :placing-id="placing?.id ?? null" @place="ed.startPlacing($event)" @gone="ids => { if (placing && ids.includes(placing.id)) placing = null }" @tile="a => (tileDialog = { asset: a })" />
+    <AssetLibrary class="assets ws-pane" :placing-id="placing?.id ?? null" @place="ed.startPlacing($event)" @gone="ids => { if (placing && ids.includes(placing.id)) placing = null }" @tile="a => (tileDialog = { asset: a })" />
     <ImageTileDialog v-if="tileDialog" :asset="tileDialog.asset" @close="tileDialog = null" @made="a => ed.pickTile(`asset:${a.id}`)" />
   </div>
   <p v-else-if="found === false" class="empty">This encounter is gone. <RouterLink :to="{ name: 'encounters', params: { campaignId } }">All encounters</RouterLink></p>
 </template>
 
 <style scoped>
-.mm { height: 100%; display: grid; grid-template-columns: 150px minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); }
-.top { grid-column: 1 / -1; display: flex; align-items: center; gap: .45rem; padding: .4rem .7rem; border-bottom: var(--frame); background: var(--bg-raised); flex-wrap: wrap; }
+.mm { height: 100%; display: grid; grid-template-columns: 160px minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); gap: var(--gutter); }
+.top { grid-column: 1 / -1; flex-wrap: wrap; }
+.top h2 { font-size: 1.05rem; margin-right: .3rem; }
 .grow { flex: 1; } .num { width: 4.2rem; display: inline-block; padding: .2em .4em; }
-.seg { display: flex; border: var(--frame); border-radius: var(--radius); overflow: hidden; } .seg button { background: none; border: 0; padding: .3rem .55rem; color: var(--text-dim); display: flex; align-items: center; }
-.seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.tiles { overflow: auto; padding: .5rem; display: flex; flex-direction: column; gap: 2px; border-right: var(--frame); background: var(--bg-raised); }
-.tile { display: flex; align-items: center; gap: .45rem; background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 2px 4px; font-size: .8rem; text-align: left; color: var(--text-dim); }
+.tools > button { padding: .3rem .55rem; }
+/* The zoom figure changes as you zoom: a fixed width keeps everything to its right still */
+.zoom-pct { width: 4.6rem; justify-content: center; font-variant-numeric: tabular-nums; }
+.tiles { padding: .5rem; display: flex; flex-direction: column; gap: 2px; }
+.tile { display: flex; align-items: center; gap: .45rem; background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 3px 5px; transition: background-color var(--speed-1) var(--ease-move); font-size: .8rem; text-align: left; color: var(--text-dim); }
 .tile:hover { background: var(--bg-hover); }
 .tiles .eyebrow { margin-top: .4rem; } .tile.img { position: relative; cursor: pointer; } .tile.img img { width: 28px; height: 28px; object-fit: cover; border-radius: 3px; flex: none; }
 .tile .del { position: absolute; right: 2px; display: none; background: none; border: 0; color: var(--danger); padding: 0 2px; } .tile.img:hover .del { display: block; }
-.add-tile { margin-top: .3rem; font-size: .8rem; } .tile.on { border-color: var(--accent); color: var(--text); } .tile canvas { border-radius: 3px; flex: none; }
-.view { position: relative; overflow: hidden; background: #15151f; cursor: crosshair; } .view.plain { cursor: default; } .view.grab { cursor: grab; } .view.grabbing { cursor: grabbing; }
+.add-tile { margin-top: .3rem; font-size: .8rem; } .tile.on { border-color: var(--accent-line); background: var(--select-bg); color: var(--text); } .tile canvas { border-radius: 3px; flex: none; }
+.view { background: #15151f; cursor: crosshair; } .view.plain { cursor: default; } .view.grab { cursor: grab; } .view.grabbing { cursor: grabbing; }
 .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-.hint { position: absolute; left: .7rem; bottom: .5rem; margin: 0; font-size: .8rem; color: #b9b7c9; background: rgb(10 10 22 / .7); padding: .15rem .5rem; border-radius: var(--radius); pointer-events: none; max-width: 70%; }
+.hint { position: absolute; left: .7rem; bottom: .6rem; margin: 0; font-size: .8rem; color: var(--text-dim); background: var(--glass-pop); backdrop-filter: blur(var(--blur-1)); padding: .2rem .7rem; border-radius: var(--radius-pill); pointer-events: none; max-width: 70%; }
 .sel { position: absolute; top: .6rem; left: 50%; transform: translateX(-50%); display: flex; gap: .35rem; align-items: center; padding: .3rem .5rem; flex-wrap: wrap; } .layer { width: auto; padding: .2em .4em; }
-.assets { border-left: var(--frame); }
+
 .floors { position: absolute; top: .6rem; left: .6rem; display: flex; flex-direction: column; gap: 2px; padding: .3rem; width: 12rem; }
 .floor { background: none; border: 1px solid transparent; border-radius: var(--radius); padding: .2rem .45rem; text-align: left; color: var(--text-dim); font-size: .85rem; }
-.floor:hover { background: var(--bg-hover); } .floor.on { display: flex; gap: .2rem; align-items: center; border-color: var(--accent); padding: 1px; }
+.floor:hover { background: var(--bg-hover); } .floor.on { display: flex; gap: .2rem; align-items: center; border-color: var(--accent-line); background: var(--select-bg); padding: 1px; }
 .floor.on .input { padding: .15em .35em; font-size: .85rem; } .adds { display: flex; gap: 2px; flex-wrap: wrap; margin-top: .2rem; } .adds .btn { font-size: .75rem; padding: .15rem .4rem; }
 .note { margin: .2rem 0 0; font-size: .74rem; }
 </style>

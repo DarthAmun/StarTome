@@ -37,7 +37,7 @@ const time = (at: unknown) => (typeof at === 'string' && !Number.isNaN(Date.pars
 <template>
   <div class="page">
     <div class="page-head"><h1>Sessions</h1><button class="btn btn-primary" data-test="new-session" @click="create"><Plus :size="15" /> New session</button></div>
-    <nav class="tabs"><button :class="{ on: view === 'list' }" @click="view = 'list'">Sessions</button><button :class="{ on: view === 'log' }" data-test="session-log-tab" @click="view = 'log'">Session log</button></nav>
+    <nav class="place-tabs"><button class="tab" :class="{ on: view === 'list' }" @click="view = 'list'">Sessions</button><button class="tab" :class="{ on: view === 'log' }" data-test="session-log-tab" @click="view = 'log'">Session log</button></nav>
 
     <ul v-if="view === 'list'" class="list" data-test="session-list">
       <li v-for="{ s, panels, logs } in rows" :key="s.id" class="panel" :data-session="s.name">
@@ -70,7 +70,6 @@ const time = (at: unknown) => (typeof at === 'string' && !Number.isNaN(Date.pars
 </template>
 
 <style scoped>
-.tabs { display: flex; gap: .2rem; margin-bottom: 1.1rem; border-bottom: var(--frame); } .tabs button { background: none; border: 0; padding: .4rem .9rem; color: var(--text-dim); border-bottom: 2px solid transparent; margin-bottom: -1px; } .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; } .list li { display: flex; align-items: center; gap: .4rem; padding: .3rem .5rem; }
 .main { flex: 1; display: flex; align-items: baseline; gap: .7rem; background: none; border: 0; text-align: left; padding: .35rem .3rem; min-width: 0; } button.main:hover > b { color: var(--accent); } .n { color: var(--accent); width: 2rem; text-align: right; }
 .chip.running { color: var(--accent); border-color: var(--accent); } .chip.finished { color: var(--text-faint); }

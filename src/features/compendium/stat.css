@@ -1,34 +1,57 @@
-/* The stat block: rules text set like a printed one, numbers you can click to roll. */
+/* The stat block: rules text set like a printed one, numbers you can click to roll; glass trim around it. */
 .stat { font-family: var(--font-read); font-size: 1.02rem; line-height: 1.5; user-select: text; }
-.stat-head { display: flex; align-items: baseline; gap: 1rem; border-bottom: 2px solid var(--kind-color, var(--accent)); padding-bottom: .25rem; margin-bottom: .5rem; }
-.stat-head h2 { flex: 1; font-size: 1.35rem; }
-.stat-kind { font-family: var(--font-title); letter-spacing: .08em; text-transform: uppercase; font-size: .9rem; color: var(--text-dim); white-space: nowrap; }
-.stat-portrait { float: right; width: 132px; max-height: 180px; object-fit: cover; margin: 0 0 .6rem .9rem; border: var(--frame); border-radius: var(--radius); }
-.stat-traits { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: .55rem; }
-.stat-trait { padding: 0 .5em; font-family: var(--font-ui); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; background: var(--bg-sunken); border: 1px solid var(--line-strong); color: var(--text-dim); }
-.stat-trait.rarity { color: #fff; border-color: transparent; }
+.stat-head { display: flex; align-items: center; gap: 1rem; padding-bottom: .45rem; margin-bottom: .6rem; border-bottom: 1px solid var(--glass-line); }
+.stat-head h2 { flex: 1; font-size: 1.4rem; }
+/* The kind and level: a pill in the kind's colour */
+.stat-kind {
+  font-family: var(--font-ui); font-size: .76rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  padding: .15em .75em; border-radius: var(--radius-pill); color: var(--kind-color, var(--accent-text)); background: color-mix(in oklab, var(--kind-color, var(--accent)) 14%, transparent);
+}
+.stat-portrait { float: right; width: 132px; max-height: 180px; object-fit: cover; margin: 0 0 .6rem .9rem; border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi); }
+.stat-traits { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: .65rem; }
+.stat-trait { padding: .05em .65em; font-family: var(--font-ui); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; border-radius: var(--radius-pill); background: var(--bg-hover); box-shadow: var(--glass-hi); color: var(--text-dim); }
+.stat-trait.rarity { color: #fff; }
 .stat .line { margin: 0 0 .22rem; }
 .stat .line.action { padding-left: 1em; text-indent: -1em; }
-.stat .line.subhead { margin-top: .6rem; color: var(--accent); }
+.stat .line.subhead { margin-top: .6rem; color: var(--heading); }
 .stat .abilities { display: flex; flex-wrap: wrap; gap: 0 .9em; }
-.stat hr { border: 0; border-top: 1px solid var(--line-strong); margin: .45rem 0; clear: none; }
-.stat .glyph { font-family: var(--font-ui); color: var(--accent); }
-.stat .roll { padding: 0 .3em; margin: 0 1px; font-family: var(--font-mono); font-size: .88em; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: var(--radius); color: var(--text); }
-.stat .roll:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
-.stat .roll.crit { border-color: color-mix(in srgb, var(--accent-2) 60%, transparent); background: color-mix(in srgb, var(--accent-2) 12%, transparent); }
-.stat .place { padding: 0 .45em; margin: 0 .2em; font-family: var(--font-ui); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; background: none; border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--text-dim); }
-.stat .place:hover { color: var(--text); border-color: var(--accent); }
-.stat .ref { color: var(--accent); cursor: pointer; }
+/* Between the sections of a stat block (senses · defences · offence) */
+.stat hr { border: 0; border-top: 1px solid var(--glass-line-strong); margin: .6rem 0; clear: none; }
+/*
+ * An ability whose rules text has parts of its own (Trigger · Effect, the stages of an affliction) is one
+ * panel, its parts split by a faint dashed rule, so nothing inside it reads as the line between abilities.
+ */
+.stat .ability-card { margin: .4rem 0 .45rem; padding: .45rem .7rem .5rem; background: var(--glass-panel); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi); }
+.stat .ability-card .line.action { margin-bottom: 0; }
+.stat .ability-part { margin-top: .35rem; padding-top: .35rem; border-top: 1px dashed var(--glass-line-strong); }
+.stat .ability-part > :last-child { margin-bottom: 0; }
+.stat .ability-part hr { display: none; }
+.stat .glyph { font-family: var(--font-ui); color: var(--accent-text); }
+/* A number you can roll */
+.stat .roll {
+  padding: 0 .45em; margin: 0 1px; font-family: var(--font-mono); font-size: .86em; border: 1px solid var(--accent-line); border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--text); transition: background-color var(--speed-1) var(--ease-move);
+}
+.stat .roll:hover { background: color-mix(in oklab, var(--accent) 26%, transparent); }
+.stat .roll.crit { border-color: color-mix(in oklab, var(--accent-2) 55%, transparent); background: color-mix(in oklab, var(--accent-2) 12%, transparent); }
+.stat .place { padding: 0 .6em; margin: 0 .2em; font-family: var(--font-ui); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; background: var(--bg-hover); border: 0; border-radius: var(--radius-pill); box-shadow: var(--glass-hi); color: var(--text-dim); transition: color var(--speed-1) var(--ease-move); }
+.stat .place:hover { color: var(--text); background: var(--select-bg); }
+.stat .ref { color: var(--accent-text); cursor: pointer; }
 .stat .prose { font-size: inherit; line-height: inherit; }
 .stat .prose.inline > p:first-child { display: inline; }
 .stat .prose.inline > p:last-child, .stat .prose.line > p:last-child { margin-bottom: 0; }
 .stat .prose .ref { text-indent: 0; }
-.stat-sub { font-family: var(--font-title); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-faint); margin: .8rem 0 .25rem; }
-.stat-gm { margin-top: .7rem; padding: .5rem .7rem; border: 1px dashed color-mix(in srgb, var(--accent-2) 60%, transparent); border-left-width: 3px; background: color-mix(in srgb, var(--accent-2) 8%, transparent); }
-.stat-gm-title { font-family: var(--font-ui); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-2); }
-.stat-rk { display: flex; align-items: baseline; gap: .8rem; margin-bottom: .45rem; font-size: .92rem; color: var(--text-dim); }
+.stat-sub { font-family: var(--font-title); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-faint); margin: .9rem 0 .3rem; }
+.stat-gm {
+  margin-top: .8rem; padding: .55rem .8rem; border-radius: var(--radius-lg); border: 1px solid color-mix(in oklab, var(--accent-2) 30%, transparent);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent-2) 16%, transparent), color-mix(in oklab, var(--accent-2) 5%, transparent));
+}
+.stat-gm-title { font-family: var(--font-ui); font-size: .72rem; font-weight: 600; color: color-mix(in oklab, var(--accent-2), var(--text) 35%); }
+.stat-rk { display: flex; align-items: baseline; gap: .8rem; margin-bottom: .55rem; padding: .35rem .65rem; border-radius: var(--radius); background: var(--well); font-size: .9rem; color: var(--text-dim); }
 .stat-rk p { flex: 1; margin: 0; }
-.stat-table { border-collapse: collapse; margin: .5rem 0; font-family: var(--font-ui); font-size: .85rem; }
-.stat-table th, .stat-table td { border: var(--frame); padding: .15rem .5rem; text-align: left; }
-.stat-foot { display: flex; justify-content: space-between; margin-top: .9rem; padding-top: .35rem; border-top: var(--frame); font-family: var(--font-ui); font-size: .78rem; color: var(--text-faint); clear: both; }
+.stat-table { border-collapse: separate; border-spacing: 0; margin: .5rem 0; font-family: var(--font-ui); font-size: .85rem; border: 1px solid var(--glass-line); border-radius: var(--radius); overflow: hidden; }
+.stat-table th, .stat-table td { border-bottom: 1px solid var(--glass-line); padding: .2rem .6rem; text-align: left; }
+.stat-table tr:last-child td { border-bottom: 0; }
+.stat-table th { background: var(--well); color: var(--text-dim); font-weight: 600; }
+.stat-foot { display: flex; justify-content: space-between; margin-top: 1rem; padding-top: .4rem; border-top: 1px solid var(--glass-line); font-family: var(--font-ui); font-size: .78rem; color: var(--text-faint); clear: both; }
 .stat .muted { color: var(--text-faint); }

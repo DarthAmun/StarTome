@@ -20,6 +20,7 @@ import { campaignId, peek } from '@/ui/workbench'
 import WorldList from './WorldList.vue'
 import WorldTabs from './WorldTabs.vue'
 import { useWorldQuery, type Density } from './worldQuery'
+import { morph } from '@/ui/morph'
 
 const router = useRouter()
 const all = useLive<Entry[]>(() => (campaignId.value ? entryRepo.ofCampaign(campaignId.value) : Promise.resolve([])), [], [campaignId])
@@ -42,7 +43,8 @@ async function add(t: EntryType) {
   try { peek({ kind: 'entry', id: (await createEntry(campaignId.value, t)).id }) } catch (err) { reportError('Creating the entry', err) }
 }
 const pick = (e: Entry) => { focusId.value = e.id; peek({ kind: 'entry', id: e.id }) }
-const openFull = (e: Entry) => void router.push({ name: 'entry', params: { campaignId: e.campaignId, entryId: e.id } })
+/** The row grows into the entry's page. */
+const openFull = (e: Entry) => void morph(document.querySelector(`[data-entry="${CSS.escape(e.id)}"]`), () => router.push({ name: 'entry', params: { campaignId: e.campaignId, entryId: e.id } }))
 const reveal = (id: string) => document.querySelector(`[data-entry="${id}"]`)?.scrollIntoView({ block: 'nearest' })
 function jump(letter: string) {
   const e = flat.value.find(x => x.name.charAt(0).toUpperCase() === letter && !x.favorite) ?? flat.value.find(x => x.name.charAt(0).toUpperCase() === letter)

@@ -28,9 +28,9 @@ function setMinutes(e: Event) { const v = Number((e.target as HTMLInputElement).
 
 <style scoped>
 .timer { position: relative; display: inline-flex; align-items: center; white-space: nowrap; }
-.clock { display: inline-flex; align-items: center; gap: .3rem; background: none; border: var(--frame); border-radius: var(--radius) 0 0 var(--radius); padding: .1rem .5rem; color: var(--text-dim); font-size: .85rem; }
-.clock.running { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); } .clock.over { color: var(--danger); border-color: var(--danger); }
-.more { background: none; border: var(--frame); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; padding: .1rem .35rem; color: var(--text-dim); font-size: .75rem; }
-.pop { position: absolute; top: calc(100% + .3rem); right: 0; z-index: 40; display: flex; flex-direction: column; gap: .4rem; padding: .5rem .6rem; box-shadow: var(--shadow); font-size: .85rem; }
+.clock { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 5rem; font-variant-numeric: tabular-nums; height: 26px; background: var(--bg-hover); border: 0; border-radius: var(--radius-pill) 0 0 var(--radius-pill); padding: 0 .4rem 0 .65rem; color: var(--text-dim); font-size: .85rem; }
+.clock.running { color: var(--text); } .clock.over { color: var(--danger); background: var(--danger-soft); }
+.more { height: 26px; background: var(--bg-hover); border: 0; border-left: 1px solid var(--glass-line); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; padding: 0 .5rem 0 .4rem; color: var(--text-dim); font-size: .75rem; }
+.pop { position: absolute; top: calc(100% + .5rem); right: 0; z-index: var(--z-pop); display: flex; flex-direction: column; gap: .4rem; padding: .6rem .7rem; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)); border-color: var(--glass-line-strong); box-shadow: var(--shadow-pop), var(--glass-hi); font-size: .85rem; animation: st-rise var(--speed-2) var(--ease-enter); }
 .pop .num { width: 4rem; display: inline-block; padding: .15em .4em; }
 </style>

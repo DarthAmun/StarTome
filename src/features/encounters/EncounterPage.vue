@@ -16,6 +16,7 @@ import DraftInput from '@/ui/components/DraftInput.vue'
 import { useLive } from '@/ui/useLive'
 import { confirmDialog, notify, reportError } from '@/ui/dialogs'
 import { activeRollContext } from '@/ui/dice'
+import { encounterReturn, flashPanel, morph } from '@/ui/morph'
 import { peek } from '@/ui/workbench'
 import ResolveDialog from './ResolveDialog.vue'
 import AreaDialog from './vtt/AreaDialog.vue'
@@ -48,6 +49,17 @@ import { keepTurn, restoreTurn, startEncounter } from './vtt/turns'
 
 const props = defineProps<{ campaignId: string; encounterId: string }>()
 const router = useRouter()
+
+/** Resolved, and it was started from a session board: back to its card there, which lights up green. */
+async function onResolved(id: string) {
+  await load(id)
+  const back = encounterReturn
+  if (back.encounterId !== id || !back.sessionId) return
+  encounterReturn.encounterId = null
+  const card = `.vue-flow__node[data-id="${CSS.escape(back.panelId)}"]`
+  await morph(document.querySelector('.page-content'), () => router.push({ name: 'session', params: { campaignId: back.campaignId, sessionId: back.sessionId } }), card)
+  flashPanel(back.panelId)
+}
 
 const loaded = ref<boolean | null>(null)
 const canvas = ref<InstanceType<typeof MapCanvas> | null>(null)
@@ -157,15 +169,15 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <div v-if="loaded && enc" class="enc" :class="mode">
-    <header class="top">
+    <header class="top ws-bar">
       <button class="btn btn-ghost btn-icon" title="All encounters" @click="router.push({ name: 'encounters', params: { campaignId } })"><ArrowLeft :size="16" /></button>
       <DraftInput :key="enc.id" class="title" :value="enc.name" :save="rename" aria-label="Encounter name" />
-      <div v-if="mode !== 'resolved'" class="seg" role="group" aria-label="Mode">
+      <div v-if="mode !== 'resolved'" class="segmented lit" role="group" aria-label="Mode">
         <button :class="{ on: mode === 'prepare' }" data-test="mode-prepare" @click="prepare">Prepare</button>
         <button :class="{ on: mode === 'run' }" data-test="mode-run" @click="run">Run</button>
       </div>
       <span v-else class="chip">Resolved{{ enc.xpAwarded != null ? ` · ${enc.xpAwarded} XP each` : '' }}</span>
-      <div v-if="mode === 'run' && enc.fovEnabled" class="seg" role="group" aria-label="Sight">
+      <div v-if="mode === 'run' && enc.fovEnabled" class="segmented" role="group" aria-label="Sight">
         <button v-for="[m, label, hint] in FOV" :key="m" :class="{ on: live.fovMode === m }" :title="hint" @click="live.fovMode = m">{{ label }}</button>
       </div>
       <span class="grow" />
@@ -177,7 +189,7 @@ function onKey(e: KeyboardEvent) {
       <button v-else class="btn" data-test="reopen" @click="reopen">Re-open</button>
     </header>
 
-    <div class="stage" :class="{ placing: placing !== null }" @dragover.prevent @drop.prevent="onDrop" @click="stageClick">
+    <div class="stage ws-stage" :class="{ placing: placing !== null }" @dragover.prevent @drop.prevent="onDrop" @click="stageClick">
       <MapCanvas ref="canvas" @context="(hit, x, y) => (menu = { hit, x, y })" />
       <ToolBar />
       <FloorBar ref="floorBar" />
@@ -185,11 +197,11 @@ function onKey(e: KeyboardEvent) {
       <TurnPrompts v-if="mode === 'run'" />
     </div>
 
-    <aside class="side">
+    <aside class="side ws-pane">
       <StationsPanel v-if="shipInfoNow" v-model:placing="placing" />
       <SensorPanel v-if="shipInfoNow?.role === 'battle'" />
       <PreparePanel v-if="mode === 'prepare'" @unlinked="editId = $event" />
-      <div v-if="mode !== 'prepare'" class="tabs"><button :class="{ on: side === 'order' }" @click="side = 'order'">Turn order</button><button :class="{ on: side === 'log' }" data-test="tab-log" @click="side = 'log'">Log ({{ live.log.length }})</button></div>
+      <div v-if="mode !== 'prepare'" class="tabs segmented"><button :class="{ on: side === 'order' }" @click="side = 'order'">Turn order</button><button :class="{ on: side === 'log' }" data-test="tab-log" @click="side = 'log'">Log ({{ live.log.length }})</button></div>
       <LogPanel v-if="mode !== 'prepare' && side === 'log'" class="fill" />
       <TurnOrder v-else class="fill" :running="mode === 'run'" @edit="editId = $event" @conditions="condId = $event" />
       <div v-if="selected" class="sel" data-test="selected-token">
@@ -212,24 +224,21 @@ function onKey(e: KeyboardEvent) {
     <AreaSavePrompt />
     <FloorImagesDialog v-if="pendingImages" :files="pendingImages" @close="pendingImages = null" />
     <QuickAdd v-if="quick" :cell="quick.cell" :start="quick.start" @close="quick = null" />
-    <ResolveDialog v-if="resolving" :encounter-id="enc.id" @close="resolving = false" @resolved="load(enc.id)" />
+    <ResolveDialog v-if="resolving" :encounter-id="enc.id" @close="resolving = false" @resolved="onResolved(enc.id)" />
   </div>
   <p v-else-if="loaded === false" class="empty">This encounter is gone. <RouterLink :to="{ name: 'encounters', params: { campaignId } }">All encounters</RouterLink></p>
 </template>
 
 <style scoped>
-.enc { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr); }
-.top { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; padding: .4rem .7rem; border-bottom: var(--frame); background: var(--bg-raised); }
+.enc { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr); gap: var(--gutter); }
+.top { grid-column: 1 / -1; }
 .title { font-family: var(--font-title); font-size: 1.1rem; background: none; border: 1px solid transparent; border-radius: var(--radius); padding: .15rem .4rem; min-width: 12rem; }
-.title:hover, .title:focus { border-color: var(--line-strong); outline: none; }
+.title:hover, .title:focus { border-color: var(--glass-line-strong); outline: none; }
 .grow { flex: 1; }
-.seg, .tabs { display: flex; border: var(--frame); border-radius: var(--radius); overflow: hidden; }
-.seg button, .tabs button { background: none; border: 0; padding: .3rem .8rem; color: var(--text-dim); }
-.seg button.on, .tabs button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.stage { position: relative; min-width: 0; min-height: 0; } .stage.placing { outline: 2px dashed #4ab8e8; outline-offset: -3px; }
-.side { display: flex; flex-direction: column; min-height: 0; border-left: var(--frame); background: var(--bg-raised); overflow: auto; }
-.side .tabs { border-width: 0 0 1px; border-radius: 0; } .side .tabs button { flex: 1; }
-.fill { flex: 1; min-height: 8rem; } .prepare .side { overflow: auto; } .prepare .fill { flex: none; }
-.sel { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .5rem .6rem; border-top: var(--frame); background: var(--bg-sunken); }
+.stage.placing { outline: 2px dashed var(--focus); outline-offset: -3px; }
+.side { display: flex; flex-direction: column; }
+.side .tabs { display: flex; margin: .5rem .5rem .2rem; flex: none; } .side .tabs button { flex: 1; justify-content: center; }
+.fill { flex: 1; min-height: 8rem; } .prepare .fill { flex: none; }
+.sel { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .4rem; padding: .55rem .65rem; border-radius: var(--radius); background: var(--well); }
 .target { width: 100%; display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--text-dim); white-space: nowrap; } .target .input { padding: .2em .4em; }
 </style>

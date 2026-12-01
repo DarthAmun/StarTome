@@ -35,7 +35,7 @@ export async function campaignStats(campaignId: string): Promise<CampaignStats> 
   return { entries: entries.length, byType, encounters: await db.rows('encounters').where('campaignId').equals(campaignId).count(), characters: await db.rows('characters').where('campaignId').equals(campaignId).count() }
 }
 
-export type CampaignPatch = Partial<Pick<Campaign, 'name' | 'description' | 'game' | 'banner'>> & { rules?: Partial<Campaign['rules']> }
+export type CampaignPatch = Partial<Pick<Campaign, 'name' | 'description' | 'game' | 'banner' | 'icon'>> & { rules?: Partial<Campaign['rules']> }
 
 export async function updateCampaign(id: string, patch: CampaignPatch): Promise<void> {
   const db = getDb()

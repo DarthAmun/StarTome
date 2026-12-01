@@ -7,7 +7,7 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useDismiss } from '@/ui/dismiss'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDownAZ, ArrowUpAZ, Hammer, Plus, Search, Star } from 'lucide-vue-next'
+import { ArrowDownAZ, ArrowUpAZ, Hammer, LayoutGrid, Plus, Search, Star } from 'lucide-vue-next'
 import { GAME_CONFIG, GAME_IDS, type GameId } from '@/domain/game'
 import { formatBulk, formatMoney, RARITY_COLOR, SIZE_LABEL } from '@/domain/rules/format'
 import { summarizePacks, type PackSummary } from '@/domain/rules/packs'
@@ -17,7 +17,7 @@ import { workspace } from '@/data/repo'
 import GameIcon from '@/ui/components/GameIcon.vue'
 import { reportError } from '@/ui/dialogs'
 import { rulesRevision } from '@/ui/rulesLive'
-import { campaign } from '@/ui/workbench'
+import { campaign, dock } from '@/ui/workbench'
 import CompendiumTabs from './CompendiumTabs.vue'
 import CreatureBuilder from './CreatureBuilder.vue'
 import RulesView from './RulesView.vue'
@@ -132,13 +132,13 @@ function drag(ev: DragEvent, e: { id: string; name: string }) { ev.dataTransfer?
 </script>
 
 <template>
-  <div class="wrap">
+  <div class="wrap" :class="{ docked: dock.open }">
     <CompendiumTabs />
     <div class="compendium">
       <aside class="filters">
         <div class="head"><h1>Compendium</h1>
           <div ref="newBox" class="new">
-            <button class="btn btn-primary" data-test="rules-new" @click="kind ? create(kind) : (adding = !adding)"><Plus :size="14" /> New</button>
+            <button class="btn btn-primary" data-test="rules-new" @click="kind ? create(kind) : (adding = !adding)"><Plus :size="14" /> <span class="new-label">New</span></button>
             <div v-if="adding" class="menu panel"><button v-for="k in RULES_KINDS" :key="k" class="kind" @click="create(k)">{{ RULES_KIND_CONFIG[k].label }}</button></div>
           </div>
         </div>
@@ -147,8 +147,8 @@ function drag(ev: DragEvent, e: { id: string; name: string }) { ev.dataTransfer?
           <button v-for="g in GAME_IDS" :key="g" :class="{ on: prefs.game === g }" @click="prefs.game = g">{{ GAME_CONFIG[g].short }}</button>
         </div>
         <div class="eyebrow">Kind</div>
-        <button class="kind" :class="{ on: !kind }" @click="setKind(null)"><span /> <span>Everything</span> <span class="num faint">{{ total.toLocaleString() }}</span></button>
-        <button v-for="k in RULES_KINDS" :key="k" class="kind" :class="{ on: kind === k }" :style="{ '--type': RULES_KIND_CONFIG[k].color }" @click="setKind(k)">
+        <button class="kind" :class="{ on: !kind }" title="Everything" @click="setKind(null)"><LayoutGrid :size="14" /> <span>Everything</span> <span class="num faint">{{ total.toLocaleString() }}</span></button>
+        <button v-for="k in RULES_KINDS" :key="k" class="kind" :class="{ on: kind === k }" :style="{ '--type': RULES_KIND_CONFIG[k].color }" :title="RULES_KIND_CONFIG[k].plural" @click="setKind(k)">
           <GameIcon :name="RULES_KIND_CONFIG[k].icon" :size="14" /> <span>{{ RULES_KIND_CONFIG[k].plural }}</span> <span class="num faint">{{ (counts[k] ?? 0).toLocaleString() }}</span>
         </button>
       </aside>
@@ -206,6 +206,14 @@ function drag(ev: DragEvent, e: { id: string; name: string }) { ev.dataTransfer?
 <style scoped>
 .wrap { height: 100%; display: flex; flex-direction: column; }
 .compendium { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(300px, 400px) minmax(0, 1fr); }
+/* While the dock is out beside it, the Kind column folds to an icon strip so the stat block keeps its room */
+.docked .compendium { grid-template-columns: 54px minmax(260px, 340px) minmax(0, 1fr); }
+.docked .filters { padding: .8rem .35rem 1rem; align-items: stretch; }
+.docked .head { justify-content: center; margin-bottom: .4rem; }
+.docked .head h1, .docked .seg, .docked .eyebrow, .docked .kind > span, .docked .new-label { display: none; }
+.docked .new .btn { padding: .4em; }
+.docked .kind { grid-template-columns: 1fr; justify-items: center; padding: .35rem 0; }
+
 .filters { padding: 1.1rem .8rem 2rem 1.2rem; border-right: var(--frame); overflow: auto; display: flex; flex-direction: column; gap: .1rem; background-image: var(--wash); }
 .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .7rem; }
 .head h1 { font-size: 1.1rem; }

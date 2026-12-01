@@ -21,5 +21,5 @@ const to = computed(() => floorOf(end.value?.to.floorId))
 </template>
 
 <style scoped>
-.stair { position: absolute; left: 50%; top: .6rem; transform: translateX(-50%); z-index: 5; display: flex; gap: .5rem; align-items: center; padding: .4rem .7rem; border: 1px solid var(--accent); box-shadow: var(--shadow); }
+.stair { position: absolute; left: 50%; top: .6rem; transform: translateX(-50%); z-index: 5; display: flex; gap: .5rem; align-items: center; padding: .4rem .7rem; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)); border: 1px solid var(--accent-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop), var(--glass-hi); }
 </style>

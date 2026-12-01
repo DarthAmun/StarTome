@@ -1,19 +1,28 @@
 <script setup lang="ts">
-/** A campaign's settings: name, description, game, how characters advance, and what the encounter changes by itself. */
-import { reactive } from 'vue'
-import type { Campaign } from '@/domain/schema'
+/** A campaign's settings: name, icon, description, game, how characters advance, and what the encounter changes by itself. */
+import { reactive, ref } from 'vue'
+import { ImagePlus, X } from 'lucide-vue-next'
+import type { Campaign, ImageRef } from '@/domain/schema'
 import { updateCampaign } from '@/data/campaigns'
+import { pickImage, storeImage } from '@/services/images'
 import AppDialog from '@/ui/components/AppDialog.vue'
+import CampaignIcon from '@/ui/components/CampaignIcon.vue'
 import { reportError } from '@/ui/dialogs'
 
 const props = defineProps<{ campaign: Campaign }>()
 const emit = defineEmits<{ close: [] }>()
 const c = props.campaign
 const f = reactive({ name: c.name, description: c.description, game: c.game, advancement: c.rules.advancement, ...c.rules.automation })
+const icon = ref<ImageRef | null>(c.icon)
+
+async function chooseIcon() {
+  const file = await pickImage()
+  if (file) icon.value = await storeImage(file).catch((err: unknown) => { reportError('Reading the icon', err); return icon.value })
+}
 
 async function save() {
   try {
-    await updateCampaign(c.id, { name: f.name, description: f.description, game: f.game, rules: { advancement: f.advancement, automation: { tickDown: f.tickDown, dying: f.dying, persistent: f.persistent } } })
+    await updateCampaign(c.id, { name: f.name, icon: icon.value, description: f.description, game: f.game, rules: { advancement: f.advancement, automation: { tickDown: f.tickDown, dying: f.dying, persistent: f.persistent } } })
     emit('close')
   } catch (err) { reportError('Saving the campaign', err) }
 }
@@ -21,7 +30,15 @@ async function save() {
 
 <template>
   <AppDialog :title="`Campaign · ${campaign.name}`" @close="emit('close')">
-    <label><span class="label">Name</span><input v-model="f.name" class="input" aria-label="Campaign name" /></label>
+    <div class="ident">
+      <CampaignIcon :name="f.name || c.name" :icon="icon" :size="56" />
+      <label class="grow"><span class="label">Name</span><input v-model="f.name" class="input" aria-label="Campaign name" /></label>
+    </div>
+    <div class="icon-acts">
+      <button type="button" class="btn" data-test="campaign-icon" @click="chooseIcon"><ImagePlus :size="14" /> {{ icon ? 'Change icon' : 'Upload an icon' }}</button>
+      <button v-if="icon" type="button" class="btn btn-ghost" @click="icon = null"><X :size="14" /> Remove icon</button>
+      <span class="faint hint">A square picture works best. Without one the tile shows the initial.</span>
+    </div>
     <label><span class="label">Description</span><textarea v-model="f.description" class="input" rows="3" aria-label="Campaign description" /></label>
     <div class="row">
       <label><span class="label">Game</span><select v-model="f.game" class="input"><option value="pf2e">Pathfinder 2e</option><option value="sf2e">Starfinder 2e</option></select></label>
@@ -37,4 +54,6 @@ async function save() {
 
 <style scoped>
 .row { display: flex; gap: .8rem; } .row label { flex: 1; } .label { margin-bottom: 0; }
+.ident { display: flex; align-items: end; gap: .8rem; } .grow { flex: 1; }
+.icon-acts { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; } .hint { font-size: .82rem; }
 </style>

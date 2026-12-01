@@ -89,9 +89,9 @@ defineExpose({ step })
 </template>
 
 <style scoped>
-.floors { position: absolute; top: .6rem; right: .6rem; z-index: 4; display: flex; gap: .25rem; align-items: center; padding: .25rem; background: color-mix(in srgb, var(--bg-raised) 92%, transparent); border: var(--frame); border-radius: var(--radius); }
+.floors { position: absolute; top: .6rem; right: .6rem; z-index: 4; display: flex; gap: .25rem; align-items: center; padding: .25rem; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--glass-line-strong); border-radius: var(--radius-pill); box-shadow: var(--shadow-pop), var(--glass-hi); }
 .cur { min-width: 7rem; font-weight: 600; } .name { width: 9rem; padding: .2em .4em; }
-.menu { position: absolute; top: calc(100% + .3rem); right: 0; width: 230px; padding: .3rem; display: flex; flex-direction: column; box-shadow: var(--shadow); }
+.menu { position: absolute; top: calc(100% + .4rem); right: 0; width: 230px; padding: .3rem; display: flex; flex-direction: column; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)); border-color: var(--glass-line-strong); box-shadow: var(--shadow-pop), var(--glass-hi); animation: st-rise var(--speed-2) var(--ease-enter); }
 .menu button { background: none; border: 0; text-align: left; padding: .3rem .5rem; border-radius: var(--radius); }
 .menu button:hover { background: var(--bg-hover); } .menu button.danger { color: var(--danger); }
 .row { display: flex; justify-content: space-between; } .row.on { background: var(--accent-soft) !important; font-weight: 600; }

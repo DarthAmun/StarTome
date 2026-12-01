@@ -4,81 +4,179 @@ html, body, #app { height: 100%; margin: 0; }
 html { font-size: var(--size); color-scheme: dark; }
 html[data-mode='light'] { color-scheme: light; }
 body {
-  font-family: var(--font-ui); color: var(--text); background: var(--bg); line-height: 1.45;
+  font-family: var(--font-ui); color: var(--text); line-height: 1.45;
+  background-color: var(--canvas); background-image: var(--ambient); background-attachment: fixed;
   -webkit-font-smoothing: antialiased; overflow: hidden;
 }
 h1, h2, h3, h4 { font-family: var(--font-title); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); text-transform: var(--title-transform); margin: 0; line-height: 1.2; }
 h1 { font-size: 1.7rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1rem; }
 p { margin: 0 0 .7em; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: .18em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-::selection { background: var(--accent-soft); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+::selection { background: color-mix(in oklab, var(--accent) 30%, transparent); }
+/* One focus ring everywhere; rows inside lists get it inset */
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+[role='option']:focus-visible, [role='row']:focus-visible { box-shadow: var(--focus-inset); }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
+/* Buttons: a soft glass pill, a hover overlay, a 1px press; the primary is lit */
 .btn {
-  display: inline-flex; align-items: center; gap: .45em; padding: .42em .85em; border: var(--frame); border-radius: var(--radius);
-  background: var(--bg-raised); color: var(--text); white-space: nowrap; transition: background var(--speed) var(--ease), border-color var(--speed) var(--ease);
+  display: inline-flex; align-items: center; gap: .45em; padding: .42em .95em; border: 1px solid var(--glass-line); border-radius: var(--radius-pill);
+  background: var(--glass-panel); box-shadow: var(--glass-hi); color: var(--text); white-space: nowrap;
+  transition: background-color var(--speed-1) var(--ease-move), border-color var(--speed-1) var(--ease-move), color var(--speed-1) var(--ease-move), transform var(--speed-1) var(--ease-move);
 }
-.btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--line-strong); }
+.btn:hover:not(:disabled) { background-color: var(--bg-hover); border-color: var(--glass-line-strong); }
+.btn:active:not(:disabled) { transform: translateY(1px); background-color: var(--bg-active); }
 .btn:disabled { opacity: .45; cursor: default; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--text)); border-color: transparent; }
-.btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
-.btn-ghost { background: transparent; border-color: transparent; color: var(--text-dim); }
-.btn-ghost:hover:not(:disabled) { color: var(--text); }
+.btn-primary { background: var(--accent-grad); border-color: transparent; color: var(--accent-ink); font-weight: 600; box-shadow: var(--accent-glow); }
+/* Hover brightens the lit fill in place: swapping the gradient for a flat colour flashed the button see-through */
+.btn-primary { transition: filter var(--speed-1) var(--ease-move), transform var(--speed-1) var(--ease-move); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-grad); border-color: transparent; filter: brightness(1.08) saturate(1.05); }
+.btn-primary:active:not(:disabled) { background: var(--accent-grad); filter: brightness(.96); }
+.btn-danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 40%, var(--glass-line)); }
+.btn-danger:hover:not(:disabled) { background-color: var(--danger-soft); }
+.btn-live { background: var(--live); color: var(--on-fill); border-color: transparent; font-weight: 600; box-shadow: none; }
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--text-dim); }
+.btn-ghost:hover:not(:disabled) { color: var(--text); border-color: transparent; }
 .btn-icon { padding: .38em; }
 
+/* Inputs: wells stay sunken; focus is the ring, typing never animates */
 .input {
-  width: 100%; padding: .45em .65em; background: var(--bg-sunken); border: var(--frame); border-radius: var(--radius); color: var(--text);
+  width: 100%; padding: .45em .7em; background: var(--well); border: 1px solid var(--glass-line); border-radius: var(--radius); color: var(--text);
+  transition: border-color var(--speed-1) var(--ease-move), box-shadow var(--speed-1) var(--ease-move);
 }
-.input:focus { border-color: var(--accent); outline: none; }
-/* Dropdown lists drawn by the app, not by the system: padded, in the skin's colours (Chrome 135+; elsewhere the system list) */
+.input:hover { border-color: var(--glass-line-strong); }
+.input:focus { outline: none; border-color: var(--glass-line-strong); box-shadow: var(--focus-ring); }
+/* Dropdown lists drawn by the app, not by the system: pop glass in the skin's colours (Chrome 135+; elsewhere the system list) */
 @supports (appearance: base-select) {
   select, ::picker(select) { appearance: base-select; }
   select { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; }
   select::picker-icon { color: var(--text-faint); font-size: .8em; }
-  ::picker(select) { background: var(--bg-raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow); padding: .3rem; margin-top: 2px; max-height: 60vh; }
+  ::picker(select) {
+    background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); color: var(--text); border: 1px solid var(--glass-line-strong);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-pop), var(--glass-hi); padding: .3rem; margin-top: 4px; max-height: 60vh;
+    transition: opacity var(--speed-1) var(--ease-enter), transform var(--speed-1) var(--ease-enter), display var(--speed-1) allow-discrete, overlay var(--speed-1) allow-discrete;
+  }
   select option { padding: .35rem .65rem; border-radius: var(--radius); gap: .5rem; }
-  select option:hover, select option:focus-visible { background: var(--bg-hover); outline: none; }
-  select option:checked { color: var(--accent); }
-  select option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
+  select option:hover, select option:focus-visible { background: var(--bg-hover); outline: none; box-shadow: none; }
+  select option:checked { color: var(--accent-text); background: var(--select-bg); }
+  select option::checkmark { order: 1; margin-left: auto; color: var(--accent-text); }
   select optgroup { padding: .2rem 0; } select optgroup legend { padding: .3rem .65rem .1rem; font-size: .75rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: .08em; }
+  @starting-style { select:open::picker(select) { opacity: 0; transform: translateY(calc(var(--enter-dy) * -.5)) scale(var(--enter-scale)); } }
 }
 .label { display: block; font-size: .78rem; color: var(--text-faint); letter-spacing: .08em; text-transform: uppercase; margin-bottom: .3em; }
 .eyebrow { font-family: var(--font-title); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--text-faint); }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .dim { color: var(--text-dim); } .faint { color: var(--text-faint); }
-.kbd { font-family: var(--font-mono); font-size: .78em; padding: .05em .4em; border: var(--frame); border-bottom-width: 2px; border-radius: 3px; color: var(--text-dim); background: var(--bg-sunken); }
-.panel { background: var(--bg-raised); border: var(--frame); border-radius: var(--radius); }
+.kbd { font-family: var(--font-mono); font-size: .76em; padding: .05em .55em; border-radius: var(--radius-pill); color: var(--text-faint); background: var(--bg-hover); }
+/* Panels: tone first, line second. Solid enough to float a menu on */
+.panel { background: var(--bg-raised); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi); }
+/* The glass layers, for surfaces that float over the page */
+.glass-panel { background: var(--glass-panel); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi); }
+.glass-pop { background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--glass-line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop), var(--glass-hi); }
 .rule { border: 0; border-top: var(--frame); margin: 1rem 0; }
-.page { height: 100%; overflow: auto; padding: 1.6rem 2rem 3rem; background-image: var(--wash); background-repeat: no-repeat; }
+.page { height: 100%; overflow: auto; padding: 1.4rem 1.6rem 3rem 1.2rem; }
 .page-head { display: flex; align-items: end; gap: 1rem; margin-bottom: 1.4rem; }
 .page-head h1 { flex: 1; }
-.chip { display: inline-flex; align-items: center; gap: .35em; padding: .1em .55em; font-size: .8rem; border: var(--frame); border-radius: 99px; color: var(--text-dim); }
+/* Chips: a neutral pill; identity is a swatch or ink, never a fill */
+.chip { display: inline-flex; align-items: center; gap: .35em; padding: .1em .65em; font-size: .8rem; border: 1px solid var(--glass-line); border-radius: var(--radius-pill); color: var(--text-dim); }
+.chip[aria-pressed='true'] { background: var(--select-bg); border-color: var(--accent-line); color: var(--text); }
 .empty { padding: 3rem 1rem; text-align: center; color: var(--text-faint); }
+
+/* ── Motion vocabulary ───────────────────────────────────────────────────── */
+@keyframes st-breathe { 50% { opacity: .4; } }
+@keyframes st-blip { 50% { opacity: .2; } }
+@keyframes st-fade { from { opacity: 0; } }
+@keyframes st-rise { from { opacity: var(--enter-opacity); transform: translateY(10px) scale(var(--enter-scale)); } }
+@keyframes st-settle { from { opacity: var(--enter-opacity); transform: translate(calc(var(--enter-dx) * .4), var(--enter-dy)) scale(var(--enter-scale)); } }
+@keyframes st-ack { from { background-color: var(--ack, var(--live-soft)); } }
+/* A live dot: breathes in the Tome, blips in the Star */
+.live-dot { display: inline-block; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--live); box-shadow: 0 0 10px var(--live); animation: var(--live-pulse); }
+/* Something just happened here: the background glows and fades back */
+.ack { animation: st-ack var(--speed-glow) var(--ease-move); }
+.ack-ok { --ack: var(--ok-soft); }
+.fade-in { animation: st-fade var(--speed-2) var(--ease-enter); }
+.skeleton { background: var(--skeleton); border-radius: var(--radius); color: transparent; }
+/* Hot paths never animate: typing, the battle map, a value counting live */
+input, textarea, [contenteditable] { transition-property: border-color, box-shadow; }
+canvas, .num.is-live { transition: none !important; animation: none !important; }
+
+/* ── A place's sub-views (World: Entries · Maps · Graphs · Timeline, Compendium, Encounters, Sessions): a glass bar of pill tabs ── */
+.place-tabs {
+  display: flex; align-items: center; flex: none; gap: 2px; margin-bottom: var(--gutter); padding: 4px; overflow-x: auto; scrollbar-width: none;
+  background: var(--glass-panel); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi);
+}
+.place-tabs > .tab {
+  display: inline-flex; align-items: center; padding: .3rem .95rem; background: none; border: 0; border-radius: var(--radius-pill); color: var(--text-dim); font-size: .9rem; white-space: nowrap;
+  transition: background-color var(--speed-1) var(--ease-move), color var(--speed-1) var(--ease-move);
+}
+.place-tabs > .tab:hover { color: var(--text); background: var(--bg-hover); text-decoration: none; }
+.place-tabs > .tab.on { color: var(--text); background: var(--tab-active); box-shadow: var(--glass-hi); font-weight: 500; }
+
+/* ── Workspaces (the encounter, the map maker): a glass bar, a rounded stage, glass side panes ── */
+.ws-bar {
+  display: flex; align-items: center; gap: .5rem; min-height: 46px; padding: .35rem .5rem .35rem .4rem;
+  background: var(--glass-panel); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi);
+}
+.ws-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--glass-line); border-radius: var(--radius-lg); background: var(--well); }
+.ws-pane { min-height: 0; overflow: auto; background: var(--glass-panel); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-hi); }
+/* Segmented control: a sunken pill; the chosen one lifts (.lit: in the accent) */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--well); border-radius: var(--radius-pill); }
+.segmented > button { display: inline-flex; align-items: center; gap: .35rem; padding: .26rem .85rem; background: none; border: 0; border-radius: var(--radius-pill); color: var(--text-dim); transition: background-color var(--speed-1) var(--ease-move), color var(--speed-1) var(--ease-move); }
+.segmented > button:hover { color: var(--text); }
+.segmented > button.on { background: var(--tab-active); color: var(--text); box-shadow: var(--glass-hi); font-weight: 500; }
+.segmented.lit > button.on { background: var(--accent-grad); color: var(--accent-ink); box-shadow: var(--accent-glow); font-weight: 600; }
+/* Floating tools over a map */
+.ws-float { background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--glass-line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop), var(--glass-hi); }
+
+/* ── Morphs (src/ui/morph.ts): what you clicked grows into the page; the chrome holds still ── */
+.rail { view-transition-name: rail; } .tray { view-transition-name: tray; } .table-bar { view-transition-name: table-bar; }
+::view-transition-group(rail), ::view-transition-group(tray), ::view-transition-group(table-bar) { animation: none; }
+::view-transition-old(rail), ::view-transition-new(rail), ::view-transition-old(tray), ::view-transition-new(tray),
+::view-transition-old(table-bar), ::view-transition-new(table-bar) { animation: none; }
+::view-transition-old(root) { animation: st-fade-out var(--speed-1) var(--ease-move) both; }
+::view-transition-new(root) { animation: st-fade var(--speed-2) var(--ease-enter) both; }
+::view-transition-group(morph) { animation-duration: var(--speed-3); animation-timing-function: var(--ease-move); border-radius: var(--radius-lg); overflow: clip; }
+::view-transition-old(morph), ::view-transition-new(morph) { height: 100%; object-fit: cover; object-position: top left; animation-duration: var(--speed-3); animation-timing-function: var(--ease-move); }
+@keyframes st-fade-out { to { opacity: 0; } }
+/* While morphing, the page does not also settle in: the morph is its entrance */
+[data-morphing] .page-content { animation: none; }
+
+/* ── Pop glass: dialogs and the command bar ─────────────────────────────── */
+dialog.glass-dialog {
+  padding: 0; color: var(--text); background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.4);
+  border: 1px solid var(--glass-line-strong); border-radius: var(--radius-xl); box-shadow: var(--shadow-dialog), var(--glass-hi);
+  transition: opacity var(--speed-2) var(--ease-enter), transform var(--speed-2) var(--ease-enter), filter var(--speed-2) var(--ease-enter), display var(--speed-1) allow-discrete, overlay var(--speed-1) allow-discrete;
+}
+dialog.glass-dialog:not([open]) { opacity: 0; transform: scale(var(--enter-scale)); transition-duration: var(--speed-1); transition-timing-function: var(--ease-move); }
+dialog.glass-dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); transition: opacity var(--speed-2) var(--ease-move), display var(--speed-1) allow-discrete, overlay var(--speed-1) allow-discrete; }
+dialog.glass-dialog:not([open])::backdrop { opacity: 0; }
+@starting-style {
+  dialog.glass-dialog[open] { opacity: var(--enter-opacity); transform: translateY(var(--enter-dy)) scale(var(--enter-scale)); filter: blur(var(--enter-blur)); }
+  dialog.glass-dialog[open]::backdrop { opacity: 0; }
+}
 
 /* Rendered markdown */
 .prose { font-size: 1.02rem; line-height: 1.6; overflow-wrap: anywhere; }
-.prose h1, .prose h2, .prose h3 { margin: 1.3em 0 .5em; color: var(--accent); }
+.prose h1, .prose h2, .prose h3 { margin: 1.3em 0 .5em; color: var(--heading); }
 .prose h1 { font-size: 1.35rem; } .prose h2 { font-size: 1.15rem; } .prose h3 { font-size: 1rem; }
 .prose ul, .prose ol { padding-left: 1.3em; margin: 0 0 .8em; }
-.prose blockquote { margin: 0 0 .8em; padding: .1em 1em; border-left: 2px solid var(--line-strong); color: var(--text-dim); font-family: var(--font-read); font-style: italic; }
-.prose blockquote.gm-only { border: 1px dashed color-mix(in srgb, var(--accent-2) 60%, transparent); border-left-width: 3px; background: color-mix(in srgb, var(--accent-2) 8%, transparent); font-family: inherit; font-style: normal; }
-.prose blockquote.gm-only::before { content: 'GM only'; display: block; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-2); padding-top: .5em; }
-.prose blockquote.callout { --tone: var(--accent); border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line)); border-left: 3px solid var(--tone); border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 7%, transparent); color: var(--text); font-family: inherit; font-style: normal; padding: .5em 1em .1em; }
+.prose blockquote { margin: 0 0 .8em; padding: .55em 1em .05em; border-radius: var(--radius-lg); background: var(--well); color: var(--text); font-family: var(--font-read); font-style: italic; font-size: 1.08em; }
+.prose blockquote.gm-only { border: 1px solid color-mix(in oklab, var(--accent-2) 30%, transparent); background: linear-gradient(135deg, color-mix(in oklab, var(--accent-2) 16%, transparent), color-mix(in oklab, var(--accent-2) 5%, transparent)); font-family: inherit; font-style: normal; font-size: 1em; }
+.prose blockquote.gm-only::before { content: 'GM only'; display: block; font-size: .72rem; font-weight: 600; color: color-mix(in oklab, var(--accent-2), var(--text) 35%); }
+.prose blockquote.callout { --tone: var(--accent); border: 1px solid color-mix(in oklab, var(--tone) 30%, transparent); border-radius: var(--radius-lg); background: linear-gradient(135deg, color-mix(in oklab, var(--tone) 14%, transparent), color-mix(in oklab, var(--tone) 4%, transparent)); color: var(--text); font-family: inherit; font-style: normal; font-size: 1em; padding: .5em 1em .1em; }
 .prose blockquote.callout-tip { --tone: var(--ok); }
 .prose blockquote.callout-warn { --tone: var(--warn); }
 .prose blockquote.callout-danger { --tone: var(--danger); }
 .prose .callout-title { font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--tone); }
-.prose code { font-family: var(--font-mono); font-size: .9em; background: var(--bg-sunken); padding: .1em .3em; border-radius: 3px; }
+.prose code { font-family: var(--font-mono); font-size: .9em; background: var(--well); padding: .1em .35em; border-radius: var(--radius); }
 .prose table { border-collapse: collapse; margin-bottom: .8em; }
 .prose th, .prose td { border: var(--frame); padding: .3em .6em; text-align: left; }
 .prose img { max-width: 100%; }
-.prose .ref { display: inline-flex; align-items: baseline; gap: .3em; padding: 0 .4em; border-radius: var(--radius); background: color-mix(in srgb, var(--ref-color, var(--accent)) 14%, transparent); color: var(--ref-color, var(--accent)); cursor: pointer; text-decoration: none; }
-.prose .ref:hover { background: color-mix(in srgb, var(--ref-color, var(--accent)) 26%, transparent); }
+.prose .ref { display: inline-flex; align-items: baseline; gap: .3em; padding: 0 .45em; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--ref-color, var(--accent)) 14%, transparent); color: var(--ref-color, var(--accent-text)); cursor: pointer; text-decoration: none; transition: background-color var(--speed-1) var(--ease-move); }
+.prose .ref:hover { background: color-mix(in oklab, var(--ref-color, var(--accent)) 24%, transparent); text-decoration: none; }
 .prose .ref .ref-face { width: 1.3em; height: 1.3em; flex: none; align-self: center; border-radius: 50%; object-fit: cover; margin-left: -.25em; }
 .prose .ref .ref-icon svg { width: 100%; height: 100%; display: block; }
 .prose .ref.unresolved { opacity: .65; border-bottom: 1px dotted currentColor; background: none; }
@@ -93,7 +191,7 @@ button { cursor: pointer; }
   body { overflow: visible; background: #fff; color: #000; }
   .no-print { display: none !important; }
 }
-.prose a.ref.embed[data-filled] { display: flex; gap: .8rem; align-items: center; padding: .6rem .8rem; margin: .4rem 0; border: 1px solid color-mix(in srgb, var(--ref-color) 40%, var(--line)); border-left: 3px solid var(--ref-color); background: var(--bg-sunken); color: var(--text); font-style: normal; font-family: var(--font-ui); }
+.prose a.ref.embed[data-filled] { display: flex; gap: .8rem; align-items: center; padding: .6rem .8rem; margin: .4rem 0; border: 1px solid var(--glass-line); border-radius: var(--radius-lg); background: radial-gradient(160px 80px at 0% 0%, color-mix(in oklab, var(--ref-color) 18%, transparent), transparent 70%), var(--glass-panel); box-shadow: var(--glass-hi); color: var(--text); font-style: normal; font-family: var(--font-ui); }
 .prose a.ref.embed img { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius); flex: none; }
 .prose .embed-text { display: flex; flex-direction: column; min-width: 0; }
 .prose .embed-type { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ref-color); }

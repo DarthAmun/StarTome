@@ -57,7 +57,7 @@ const pick = (id: Tool) => { tools.tool = id; if (id !== 'area') tools.pending =
 
 <style scoped>
 .toolbar { position: absolute; top: .6rem; left: .6rem; z-index: 4; display: flex; gap: .5rem; align-items: flex-start; pointer-events: none; }
-.tools, .opts { pointer-events: auto; display: flex; gap: .25rem; padding: .25rem; background: color-mix(in srgb, var(--bg-raised) 92%, transparent); border: var(--frame); border-radius: var(--radius); align-items: center; }
+.tools, .opts { pointer-events: auto; display: flex; gap: .25rem; padding: .25rem; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--glass-line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop), var(--glass-hi); align-items: center; }
 .tools { flex-direction: column; } .opts { flex-wrap: wrap; max-width: 38rem; }
 .sel { width: auto; padding: .2em .4em; } .num { width: 4.4rem; display: inline-block; padding: .2em .4em; }
 </style>

@@ -105,7 +105,7 @@ async function drop(e: DragEvent) {
 </template>
 
 <style scoped>
-.lib { display: flex; flex-direction: column; gap: .45rem; padding: .5rem; min-height: 0; background: var(--bg-raised); } .lib.dropping { outline: 2px dashed var(--accent); outline-offset: -4px; }
+.lib { display: flex; flex-direction: column; gap: .45rem; padding: .5rem; min-height: 0; } .lib.dropping { outline: 2px dashed var(--accent); outline-offset: -4px; }
 .row { display: flex; gap: .3rem; align-items: center; } .grow { flex: 1; } p { margin: 0; font-size: .82rem; }
 /* The grid scrolls inside its own box: held to the panel's height, it would squeeze its rows instead */
 .scroll { flex: 1; min-height: 0; overflow: auto; }

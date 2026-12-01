@@ -12,6 +12,7 @@ import { confirmDialog, reportError } from '@/ui/dialogs'
 import { ENTRY_TYPE_INFO, ENTRY_TYPE_ORDER } from '@/ui/entryTypes'
 import { useLive } from '@/ui/useLive'
 import { campaigns } from '@/ui/workbench'
+import CampaignIcon from '@/ui/components/CampaignIcon.vue'
 import CampaignDialog from './CampaignDialog.vue'
 
 const router = useRouter()
@@ -47,8 +48,7 @@ const remove = (c: Campaign) => act('Deleting the campaign', async () => {
     <div v-if="campaigns.length" class="cards">
       <div v-for="c in campaigns" :key="c.id" class="card panel" :class="c.game" :data-campaign="c.name">
         <RouterLink :to="{ name: 'tonight', params: { campaignId: c.id } }" class="open">
-          <div class="eyebrow">{{ c.game === 'sf2e' ? 'Starfinder 2e' : 'Pathfinder 2e' }}</div>
-          <h2>{{ c.name }}</h2>
+          <div class="ident"><CampaignIcon :name="c.name" :icon="c.icon" :size="38" /><div><div class="eyebrow">{{ c.game === 'sf2e' ? 'Starfinder 2e' : 'Pathfinder 2e' }}</div><h2>{{ c.name }}</h2></div></div>
           <p class="dim">{{ c.description }}</p>
         </RouterLink>
         <div v-if="stats.get(c.id)" class="pills">
@@ -96,4 +96,5 @@ const remove = (c: Campaign) => act('Deleting the campaign', async () => {
 .pills { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .85rem; } .pill { color: var(--text-dim); } .pill b { color: var(--type); }
 .foot { display: flex; align-items: center; gap: .2rem; border-top: var(--frame); padding-top: .4rem; margin-top: auto; font-size: .8rem; } .grow { flex: 1; }
 .more { margin-top: .6rem; } .linkish { background: none; border: 0; padding: 0; color: var(--accent); }
+.ident { display: flex; align-items: center; gap: .7rem; }
 </style>

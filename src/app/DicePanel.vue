@@ -35,7 +35,7 @@ function roll() { if (expr.value) rollDice(expr.value) }
 </script>
 
 <template>
-  <section v-if="dice.open" class="dice panel" aria-label="Dice">
+  <section v-if="dice.open" class="dice" aria-label="Dice">
     <header>
       <span class="eyebrow">Dice</span>
       <span class="grow" />
@@ -54,7 +54,7 @@ function roll() { if (expr.value) rollDice(expr.value) }
       <button class="btn" :disabled="!expr && !modifier" @click="reset">Clear</button>
       <button class="btn btn-primary" :disabled="!expr" @click="roll">Roll {{ expr }}</button>
     </div>
-    <div v-if="latest" class="result" :class="[latest.tone, { crit: latest.isCrit, fail: latest.isFail }]" data-test="dice-result">
+    <div v-if="latest" :key="latest.id" class="result" :class="[latest.tone, { crit: latest.isCrit, fail: latest.isFail }]" data-test="dice-result">
       <div class="label dim">{{ latest.label }}</div>
       <div class="total num">{{ latest.total }}<span v-if="latest.outcome" class="outcome">{{ latest.outcome }}</span></div>
       <div v-if="latest.isCrit" class="call">Natural 20</div>
@@ -76,13 +76,16 @@ function roll() { if (expr.value) rollDice(expr.value) }
 </template>
 
 <style scoped>
-.dice { position: fixed; left: calc(var(--rail-w) + .8rem); bottom: calc(var(--tray-h) + .6rem); width: 320px; max-height: 70vh; display: flex; flex-direction: column; gap: .6rem; padding: .7rem .8rem; box-shadow: var(--shadow); z-index: 30; border-color: var(--line-strong); }
+.dice {
+  position: fixed; left: calc(var(--rail-w) + var(--gutter) * 3); bottom: calc(var(--tray-h) + var(--gutter) * 3); width: 320px; max-height: 70vh; display: flex; flex-direction: column; gap: .6rem; padding: .8rem .9rem; z-index: var(--z-pop);
+  background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--glass-line-strong); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop), var(--glass-hi);
+}
 header, .row { display: flex; align-items: center; gap: .4rem; }
 .grow { flex: 1; }
 .pool { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-.die { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .4rem 0 .3rem; background: var(--bg-sunken); border: var(--frame); border-radius: var(--radius); font-family: var(--font-mono); font-size: .72rem; color: var(--text-dim); cursor: pointer; }
+.die { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .4rem 0 .3rem; background: var(--well); border: 1px solid transparent; border-radius: var(--radius); transition: color var(--speed-1) var(--ease-move), border-color var(--speed-1) var(--ease-move), background-color var(--speed-1) var(--ease-move); font-family: var(--font-mono); font-size: .72rem; color: var(--text-dim); cursor: pointer; }
 .die:hover { color: var(--text); border-color: var(--line-strong); }
-.die.on { border-color: var(--accent); color: var(--accent); }
+.die.on { border-color: var(--accent-line); background: var(--select-bg); color: var(--accent-text); }
 .shape { width: 26px; height: 26px; }
 .shape path { fill: color-mix(in srgb, currentColor 14%, transparent); stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 .shape text { fill: currentColor; font-size: 15px; font-weight: 700; font-family: var(--font-ui); }
@@ -90,7 +93,7 @@ header, .row { display: flex; align-items: center; gap: .4rem; }
 .count { position: absolute; top: -6px; right: -4px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: .68rem; }
 .mod { display: flex; align-items: center; gap: .4rem; flex: 1; font-size: .8rem; color: var(--text-faint); }
 .mod .input { width: 4.2rem; }
-.result { padding: .6rem .7rem; border: var(--frame); border-radius: var(--radius); background: var(--bg-sunken); }
+.result { padding: .6rem .8rem; border-radius: var(--radius-lg); background: var(--well); animation: st-ack var(--speed-glow) var(--ease-move); }
 .result .total { font-size: 2rem; line-height: 1.1; }
 .outcome { margin-left: .6rem; font-size: .9rem; font-family: var(--font-ui); color: var(--text-dim); }
 .call { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }

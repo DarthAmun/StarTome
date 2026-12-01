@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /** The shell: rail, top bar, the page, the peek dock and the tray. */
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ChevronsUpDown, Search } from 'lucide-vue-next'
+import { useRoute } from 'vue-router'
 import { campaigns as campaignRepo, settings as settingsRepo } from '@/data/repo'
 import { removeUnusedImagesIfDue } from '@/data/imageCleanup'
 import { retireDesk } from '@/data/retiredDesk'
@@ -15,7 +14,7 @@ import DialogHost from '@/ui/components/DialogHost.vue'
 import { notify, notifySticky } from '@/ui/dialogs'
 import { startPwa } from '@/ui/pwa'
 import { useLive } from '@/ui/useLive'
-import { campaign, campaignId, campaigns, closeDock, commandBarOpen, dock, patchSettings, settings } from '@/ui/workbench'
+import { campaign, campaignId, campaigns, closeDock, commandBarOpen, dock, patchSettings, sessionRunning, settings } from '@/ui/workbench'
 import AppRail from './AppRail.vue'
 import CheatSheet from './CheatSheet.vue'
 import CommandBar from './CommandBar.vue'
@@ -25,7 +24,6 @@ import PinTray from './PinTray.vue'
 import TableBar from './TableBar.vue'
 
 const route = useRoute()
-const router = useRouter()
 
 const liveCampaigns = useLive(() => campaignRepo.list(), [])
 watch(liveCampaigns, (list) => { campaigns.value = list }, { immediate: true })
@@ -59,11 +57,15 @@ watchEffect(() => {
   root.dataset.mode = settings.value.mode
   root.dataset.size = settings.value.size
   root.dataset.motion = settings.value.reduceMotion ? 'reduced' : 'full'
+  if (sessionRunning.value) root.dataset.running = 'true'
+  else delete root.dataset.running
   if (settings.value.accent) root.style.setProperty('--user-accent', settings.value.accent)
   else root.style.removeProperty('--user-accent')
 })
 
 const cheatSheet = ref(false)
+/** The page content settles in when the place changes; a change of id inside the same place stays still. */
+const pageKey = computed(() => String(route.name ?? ''))
 
 function onKey(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); commandBarOpen.value = !commandBarOpen.value; return }
@@ -90,30 +92,14 @@ onMounted(() => {
   onDatabaseChange(() => notifySticky('StarTome was updated in another tab. Reload this one to keep working.', { label: 'Reload', run: () => location.reload() }))
 })
 onUnmounted(() => window.removeEventListener('keydown', onKey))
-
-function switchCampaign(e: Event) {
-  const id = (e.target as HTMLSelectElement).value
-  void router.push(id ? { name: 'tonight', params: { campaignId: id } } : { name: 'welcome' })
-}
 </script>
 
 <template>
   <RouterView v-if="route.meta.player" />
   <div v-else class="shell" :class="{ docked: dock.open }">
     <AppRail />
-    <header class="top">
-      <label class="switch" title="Switch campaign">
-        <span class="game">{{ campaign ? (campaign.game === 'sf2e' ? 'SF2e' : 'PF2e') : '—' }}</span>
-        <select :value="campaignId ?? ''" aria-label="Campaign" @change="switchCampaign">
-          <option value="">All campaigns…</option>
-          <option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
-        <ChevronsUpDown :size="13" />
-      </label>
-      <button class="find" @click="commandBarOpen = true"><Search :size="14" /> <span>Go to, find, look up…</span> <span class="kbd">Ctrl K</span></button>
-    </header>
     <TableBar />
-    <main class="main"><RouterView :key="String(route.params.campaignId ?? '')" /></main>
+    <main class="main"><div :key="pageKey" class="page-content"><RouterView :key="String(route.params.campaignId ?? '')" /></div></main>
     <PeekDock />
     <PinTray />
     <DicePanel />
@@ -126,23 +112,14 @@ function switchCampaign(e: Event) {
 </template>
 
 <style scoped>
-.shell { height: 100%; display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr) auto; grid-template-rows: var(--bar-h) auto minmax(0, 1fr) var(--tray-h); }
-.top { grid-column: 2 / -1; display: flex; align-items: center; gap: 1rem; padding: 0 1rem; border-bottom: var(--frame); background: var(--bg-sunken); }
-.switch { display: flex; align-items: center; gap: .5rem; color: var(--text-faint); }
-.switch select { appearance: none; background: none; border: 0; padding: .15rem .3rem; line-height: 1.2; font-family: var(--font-title); font-size: 1.02rem; letter-spacing: var(--title-tracking); text-transform: var(--title-transform); font-weight: var(--title-weight); color: var(--text); max-width: 320px; cursor: pointer; }
-.switch select option { background: var(--bg-raised); color: var(--text); font-family: var(--font-ui); text-transform: none; letter-spacing: normal; font-weight: 400; font-size: .9rem; }
-/* The app's own list (see base.css): the closed select stays bare text beside the game chip, the arrow is the chevron icon */
-@supports (appearance: base-select) {
-  .switch select { appearance: base-select; display: inline-flex; align-items: center; }
-  .switch select::picker-icon { display: none; }
-  .switch select::picker(select) { min-width: 240px; }
-}
-.game { font-family: var(--font-mono); font-size: .7rem; padding: .1em .45em; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius); }
-.find { flex: 1; max-width: 460px; margin: 0 auto; display: flex; align-items: center; gap: .6rem; padding: .32rem .7rem; background: var(--bg); border: var(--frame); border-radius: var(--radius); color: var(--text-faint); }
-.find span:first-of-type { flex: 1; text-align: left; }
-.find:hover { border-color: var(--line-strong); color: var(--text-dim); }
-.top { grid-row: 1; }
-.main { grid-column: 2; grid-row: 3; min-height: 0; min-width: 0; }
-.shell :deep(.tray) { grid-row: 4; }
-.shell :deep(.dock) { grid-column: 3; grid-row: 3; }
+/* Floating glass layers on the lit canvas, a gutter between them; the dock floats over the page */
+.shell { height: 100%; display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) var(--tray-h); column-gap: var(--gutter); padding: var(--gutter); }
+/* Rows keep their own margins: the table bar's row is empty when no session runs */
+.main { grid-column: 2; grid-row: 2; min-height: 0; min-width: 0; position: relative; }
+/* While the dock is out the page makes room for it, so no page control sits under it; the dock still floats in its own glass */
+.shell.docked .main { padding-right: calc(var(--dock-w) + var(--gutter)); }
+.page-content { height: 100%; animation: st-settle var(--speed-2) var(--ease-enter); }
+.shell :deep(.table-bar) { grid-column: 2; grid-row: 1; }
+.shell :deep(.tray) { grid-column: 2; grid-row: 3; margin-top: var(--gutter); }
+.shell :deep(.dock) { grid-column: 2; grid-row: 2; justify-self: end; }
 </style>

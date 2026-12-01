@@ -571,9 +571,11 @@ A GM does three things with this app, and you named them: prepare, run the table
 
 Both share spacing, components and behaviour, each has a dark and a light variant, and your accent colour still applies. Opening the Starfinder campaign changes the room, which also tells you at a glance which campaign you are in. No cards-on-a-dashboard look: dense, typographic, built for a screen you read from an arm's length away while talking.
 
+**Glass layer (1.7.0, 2026-12-01).** The look was reworked from a Claude Design mock-up (`ShellGlass`): one ambient-lit canvas per skin with frosted layers over it (chrome: rail, table bar, tray; panels; the dock; pop-ups and dialogs), elevation by fill, blur and shadow. A motion vocabulary in the tokens (three speeds, enter/move easings, reduced motion keeps opacity only): the dock drifts in (Tome) or snaps into focus (Star), page content settles in while the chrome holds still, and a dock tab, a World row or a board encounter grows into its page (View Transitions, `ui/morph.ts`). Changes to the layout that came with it: the top bar is gone (search lives in the tray and on Ctrl+K; campaigns switch from the rail's tile, which shows the campaign's icon); the dock floats in its own glass, the page makes room while it is open, and the tray's Dock button brings it back; abilities whose rules text has parts of their own sit in one panel.
+
 ### Information architecture
 
-One campaign is open at a time (switcher top left). A slim rail has seven places instead of 35 links:
+One campaign is open at a time (switcher top left; since 1.7.0 the campaign tile at the top of the rail). A slim rail has seven places instead of 35 links:
 
 | Place | Holds | Replaces |
 |---|---|---|

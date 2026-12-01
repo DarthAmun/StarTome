@@ -10,6 +10,7 @@ import { entries } from '@/data/repo'
 import { addLog, encounterBrief } from '@/data/sessions'
 import ProseText from '@/features/shared/ProseText.vue'
 import { notify } from '@/ui/dialogs'
+import { encounterReturn, glowPanel, morph } from '@/ui/morph'
 import { xpPrompt } from '@/ui/partyPrompts'
 import { useLive } from '@/ui/useLive'
 import { peek } from '@/ui/workbench'
@@ -21,6 +22,8 @@ const router = useRouter()
 
 const p = computed(() => props.data.panel)
 const cfg = computed(() => PANEL_CONFIG[p.value.kind])
+/** A log line that was just written lights up once and fades back. */
+const justLogged = p.value.kind === 'log' && Date.now() - Date.parse(p.value.createdAt) < 4000
 const color = computed(() => (p.value.kind === 'log' ? LOG_TYPE_COLORS[(p.value.attrs.logType as LogType) ?? 'happened'] ?? cfg.value.color : cfg.value.color))
 const encounterId = computed(() => (typeof p.value.attrs.encounterId === 'string' ? p.value.attrs.encounterId : null))
 const entryId = computed(() => (typeof p.value.attrs.entryId === 'string' ? p.value.attrs.entryId : null))
@@ -36,7 +39,11 @@ function run() {
   if (!encounterId.value) return
   props.data.board.select(p.value.id)
   props.data.board.touch(p.value)
-  void router.push({ name: 'encounter', params: { campaignId: p.value.campaignId, encounterId: encounterId.value } })
+  const id = encounterId.value
+  // Resolving it comes back to this card
+  Object.assign(encounterReturn, { encounterId: id, campaignId: p.value.campaignId, sessionId: props.data.session.id, panelId: p.value.id })
+  const card = document.querySelector(`.vue-flow__node[data-id="${CSS.escape(p.value.id)}"]`)
+  void morph(card, () => router.push({ name: 'encounter', params: { campaignId: p.value.campaignId, encounterId: id } }))
 }
 async function logOutcome() {
   if (!encounter.value) return
@@ -67,7 +74,7 @@ const SIDE_HANDLES: [string, 'source' | 'target', Position][] = [
 </script>
 
 <template>
-  <div class="panel-node" :class="[p.kind, { sel: data.selected, faded: p.status === 'skipped' }]" :style="{ '--k': color, width: `${cfg.width}px` }" :data-panel="title || cfg.label" @click="data.board.select(p.id)" @dblclick.stop="data.onEdit()">
+  <div class="panel-node" :class="[p.kind, { sel: data.selected, faded: p.status === 'skipped', ack: justLogged, 'ack-ok': glowPanel === p.id }]" :style="{ '--k': color, width: `${cfg.width}px` }" :data-panel="title || cfg.label" @click="data.board.select(p.id)" @dblclick.stop="data.onEdit()">
     <Handle id="t-top" type="target" :position="Position.Top" />
     <!-- Where a connection may also arrive or leave: it takes the sides nearest to each other. Only the two dots above are for drawing one. -->
     <Handle v-for="[id, type, pos] in SIDE_HANDLES" :id="id" :key="id" :type="type" :position="pos" :connectable="false" class="side" />
@@ -115,4 +122,8 @@ h4 { margin: .2rem 0; font-size: .98rem; } h4.link { cursor: pointer; } h4.link:
 .body { max-height: 11rem; overflow: hidden; mask-image: linear-gradient(#000 80%, transparent); }
 .acts { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; } .acts .btn { padding: .15em .6em; font-size: .82rem; } .result { font-size: .85rem; }
 .tags { display: flex; gap: .3rem; flex-wrap: wrap; font-size: .7rem; color: var(--text-faint); margin-top: .25rem; }
+/* Afterglow: a new log line in the live colour, a resolved encounter in green */
+.panel-node.ack { animation: panel-glow var(--speed-glow) var(--ease-move); }
+.panel-node.ack-ok { --glow: var(--ok); animation: panel-glow var(--speed-glow) var(--ease-move); }
+@keyframes panel-glow { from { box-shadow: 0 0 0 1.5px var(--glow, var(--live)), 0 0 28px 4px color-mix(in oklab, var(--glow, var(--live)) 40%, transparent); background-color: color-mix(in oklab, var(--glow, var(--live)) 14%, var(--bg-raised)); } }
 </style>

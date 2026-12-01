@@ -73,3 +73,8 @@ export async function togglePin(pin: Pin): Promise<void> {
 // ── Command bar ────────────────────────────────────────────────────────────
 
 export const commandBarOpen = ref(false)
+
+// ── Running ────────────────────────────────────────────────────────────────
+
+/** True while a session of the open campaign is running; the table bar sets it, the shell lights up for it. */
+export const sessionRunning = ref(false)

@@ -9,14 +9,7 @@ const on = (name: string) => route.name === name || (name === 'maps' && route.na
 </script>
 
 <template>
-  <nav v-if="campaignId" class="tabs" aria-label="World views">
+  <nav v-if="campaignId" class="place-tabs" aria-label="World views">
     <RouterLink v-for="[name, label] in TABS" :key="name" :to="{ name, params: { campaignId } }" class="tab" :class="{ on: on(name) }">{{ label }}</RouterLink>
   </nav>
 </template>
-
-<style scoped>
-.tabs { display: flex; gap: 2px; padding: 0 1rem; border-bottom: var(--frame); background: var(--bg-sunken); }
-.tab { padding: .45rem .9rem; color: var(--text-faint); border-bottom: 2px solid transparent; font-size: .9rem; }
-.tab:hover { color: var(--text); text-decoration: none; }
-.tab.on { color: var(--accent); border-bottom-color: var(--accent); }
-</style>

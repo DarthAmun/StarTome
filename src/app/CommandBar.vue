@@ -40,6 +40,8 @@ const query = ref('')
 const cursor = ref(0)
 const rules = shallowRef<RulesEntity[]>([])
 let index: MiniSearch<SearchDoc> | null = null
+/** Bumped when the index is (re)built: `index` itself is not reactive, so the results read this to update once it is there. */
+const indexVersion = ref(0)
 let byKey = new Map<string, SearchDoc>()
 const byId = shallowRef(new Map<string, Entry>())
 /** The campaign searched; null searches all of them. Set to the open campaign each time the bar opens. */
@@ -63,6 +65,7 @@ watch(commandBarOpen, (open) => {
     const docs = searchDocs(rows)
     byKey = new Map(docs.map(d => [d.key, d]))
     index = makeIndex(docs)
+    indexVersion.value++
   })().catch(err => reportError('Reading the entries', err)).finally(() => { loaded = true })
 })
 
@@ -164,7 +167,7 @@ const hits = computed<Hit[]>(() => {
       out.push({ key: `place:${p.name}`, group: 'Go to', label: p.label, sub: p.phase ? `phase ${p.phase}` : p.holds, color: 'var(--accent)', run: go(p.name, p.campaign) })
     }
   }
-  if (q && index) {
+  if (q && indexVersion.value && index) {
     // Grouped by kind, best match first within each
     const order: SearchDoc['kind'][] = ['entry', 'encounter', 'graph', 'panel']
     const found = findDocs(index, byKey, q, scope.value)
@@ -181,6 +184,9 @@ const hits = computed<Hit[]>(() => {
   }
   return q ? out : out.slice(0, 14)
 })
+
+/** The close event comes a moment after close(): one that arrives after Ctrl+K already reopened the bar is stale. */
+function onClosed() { if (!dialog.value?.open) commandBarOpen.value = false }
 
 function choose(hit: Hit | undefined, full: boolean) {
   if (!hit) return
@@ -205,7 +211,7 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="bar" @close="commandBarOpen = false" @click.self="commandBarOpen = false">
+  <dialog ref="dialog" class="bar glass-dialog" @close="onClosed" @click.self="commandBarOpen = false">
     <label class="field">
       <Search :size="17" />
       <button v-if="scope" type="button" class="chip scope" title="Search every campaign (Backspace)" data-test="search-scope" @click="scope = null; input?.focus()">in {{ campaignName(scope) }} <X :size="12" /></button>
@@ -231,20 +237,20 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.bar { width: min(660px, 92vw); margin-top: 12vh; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg-raised); color: var(--text); box-shadow: var(--shadow); }
-.bar::backdrop { background: rgb(0 0 0 / .5); }
-.field { display: flex; align-items: center; gap: .7rem; padding: .85rem 1rem; border-bottom: var(--frame); color: var(--text-faint); }
-.field input { flex: 1; background: none; border: 0; outline: none; font-size: 1.1rem; color: var(--text); }
-.hits { max-height: 52vh; overflow: auto; padding: .3rem 0; }
-.group { padding: .7rem 1rem .25rem; }
-.hit { font-family: var(--font-ui); text-transform: none; letter-spacing: 0; display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: .7rem; width: 100%; padding: .42rem 1rem; background: none; border: 0; text-align: left; }
-.hit.on { background: var(--accent-soft); }
-.dot { width: 8px; height: 8px; border-radius: 50%; }
-.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { width: min(660px, 92vw); margin-top: 12vh; padding: 6px; }
+.field { display: flex; align-items: center; gap: .7rem; height: 48px; padding: 0 .8rem; border-radius: var(--radius-lg); background: var(--well); color: var(--text-faint); }
+.field input { flex: 1; background: none; border: 0; outline: none; box-shadow: none; font-size: 1.15rem; color: var(--text); caret-color: var(--focus); }
+.hits { max-height: 52vh; overflow: auto; padding: .3rem 0 .2rem; }
+.group { padding: .6rem .8rem .25rem; }
+.hit { font-family: var(--font-ui); text-transform: none; letter-spacing: 0; display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: .7rem; width: 100%; min-height: 34px; padding: .35rem .8rem; background: none; border: 0; border-radius: var(--radius); text-align: left; transition: background-color var(--speed-1) var(--ease-move); }
+.hit.on { background: var(--select-bg); box-shadow: var(--select-hi); }
+.dot { width: 7px; height: 7px; border-radius: 50%; }
+/* Not the shared form .label: entry names stay as written */
+.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; margin: 0; font-size: inherit; letter-spacing: 0; text-transform: none; color: var(--text); }
 .sub { font-size: .82rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acts { display: flex; gap: .15rem; visibility: hidden; } .hit.on .acts { visibility: visible; }
 .act { display: inline-flex; padding: .2rem; border-radius: var(--radius); color: var(--text-dim); } .act:hover { background: var(--bg-hover); color: var(--text); } .act.on { color: var(--accent); visibility: visible; }
-.scope { display: inline-flex; align-items: center; gap: .25rem; background: var(--accent-soft); color: var(--text); font-size: .78rem; white-space: nowrap; cursor: pointer; } .scope.off { background: none; color: var(--text-faint); }
-footer { padding: .5rem 1rem; border-top: var(--frame); font-size: .8rem; }
+.scope { display: inline-flex; align-items: center; gap: .25rem; background: var(--select-bg); color: var(--text); font-size: .78rem; white-space: nowrap; cursor: pointer; } .scope.off { background: none; color: var(--text-faint); }
+footer { padding: .5rem .8rem .3rem; font-size: .8rem; }
 footer code { font-family: var(--font-mono); color: var(--text-dim); }
 </style>

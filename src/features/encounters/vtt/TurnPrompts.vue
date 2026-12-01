@@ -47,7 +47,7 @@ function rollFlat(id: number) { const dc = of(id).assisted ? PERSISTENT_ASSISTED
 
 <style scoped>
 .prompts { position: absolute; left: 50%; bottom: .8rem; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; gap: .35rem; max-width: min(46rem, 92%); }
-.prompt, .note { margin: 0; padding: .45rem .7rem; background: var(--bg-raised); border: 1px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.prompt, .note { margin: 0; padding: .45rem .7rem; background: var(--glass-pop); backdrop-filter: blur(var(--blur-3)) saturate(1.3); border: 1px solid var(--accent-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop), var(--glass-hi); animation: st-rise var(--speed-2) var(--ease-enter); display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .note { border-color: var(--line-strong); color: var(--text-dim); font-size: .9rem; }
 .btns { display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; } .num { width: 4.2rem; }
 </style>
