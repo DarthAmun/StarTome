@@ -8,6 +8,7 @@ import { DEFAULT_GRID_LOOK } from '@/domain/rules/gridLabels'
 import { isDoorWall, type Wall } from '@/domain/rules/walls'
 import { imageUrlOf } from '@/ui/imageUrl'
 import { areaCells } from './areasLive'
+import { drawnArea } from '@/domain/rules/areas'
 import { MapEngine } from './engine/engine'
 import type { Cell } from './engine/types'
 import { areasOn, currentFloor, floorWalls, live, moveToken, saveFloor, saveMap, tokenFloor, tokensOn } from './live'
@@ -105,7 +106,7 @@ onMounted(async () => {
   stops.push(watch(() => currentFloor()?.grid, (g) => { if (g) { e.setGrid(g); refreshSight() } }, { immediate: true, deep: true }))
   stops.push(watch(() => currentFloor()?.fog, fog => e.setFog(fog ?? {}), { immediate: true }))
   stops.push(watch(() => currentFloor()?.walls, (walls) => { e.setWalls(walls ?? []); refreshSight() }, { immediate: true }))
-  stops.push(watch(() => [areasOn(), tokensOn().map(t => [t.id, t.x, t.y, t.size])], () => e.setAreas(areasOn().map(a => ({ id: a.id, cells: [...areaCells(a)], color: hexNumber(a.color) }))), { immediate: true, deep: true }))
+  stops.push(watch(() => [areasOn(), tokensOn().map(t => [t.id, t.x, t.y, t.size])], () => e.setAreas(areasOn().filter(drawnArea).map(a => ({ id: a.id, cells: [...areaCells(a)], color: hexNumber(a.color) }))), { immediate: true, deep: true }))
   stops.push(watch(() => [live.tokens, live.activeId, live.encounter?.status, live.floorId], () => { void refreshTokens(); refreshSight() }, { immediate: true, deep: true }))
   stops.push(watch(() => [live.floorId, live.map?.floors.map(f => [f.id, f.level, f.image, f.fog]), live.map?.mainFloor, live.map?.fog, live.encounter?.map, live.tokens], () => { void refreshBelow() }, { immediate: true, deep: true }))
   stops.push(watch(() => [live.floorId, live.map?.stairs, live.map?.floors.length, live.map?.mainFloor.level], refreshStairs, { immediate: true, deep: true }))

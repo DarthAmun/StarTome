@@ -3,11 +3,12 @@
  * the area tool's placement rules. A burst snaps to a grid intersection; an
  * emanation surrounds the token clicked; a cone or line starts at a token's
  * edge (or the clicked point) and is aimed with a second click, cones in 45°
- * steps.
+ * steps; a rectangle goes from the square clicked first to the one clicked
+ * second.
  */
 import { reactive } from 'vue'
 import { newId } from '@/domain/ids'
-import { cellsInArea, edgeOrigin, snapAngle45, type AreaEffect, type AreaKind, type AreaOverlay, type AreaShape } from '@/domain/rules/areas'
+import { AREA_KIND_LABEL, cellsInArea, edgeOrigin, rectSize, snapAngle45, type AreaEffect, type AreaKind, type AreaOverlay, type AreaShape } from '@/domain/rules/areas'
 import type { AreaSpec } from '@/domain/rules/statRolls'
 import type { WallKind } from '@/domain/rules/walls'
 import { addArea, asAreaToken, openAreaPrompt } from './areasLive'
@@ -25,8 +26,8 @@ export const tools = reactive({
   areaKind: 'burst' as AreaKind,
   areaFt: 20,
   areaColor: '#e8a040',
-  /** An ability being placed from a stat block: its name and effect go onto the next area. */
-  pending: null as { label: string; effect: AreaEffect } | null,
+  /** An ability being placed from a stat block, or a hazard's area: its name and effect go onto the next area. */
+  pending: null as { label: string; effect: AreaEffect | null; hazardId?: string; lingering?: AreaOverlay['lingering'] } | null,
   /** The stairs tool's first end, waiting for the other one on another floor. */
   stairStart: null as { floorId: string; x: number; y: number } | null,
 })
@@ -43,6 +44,10 @@ function shapeFor(anchor: Cell | null, at: Cell): AreaShape | null {
   if (tools.areaKind === 'burst') return { kind: 'burst', originX: Math.round(at.col), originY: Math.round(at.row), sizeFt: size }
   if (tools.areaKind === 'emanation') return { kind: 'emanation', originX: Math.floor(at.col), originY: Math.floor(at.row), sizeFt: size, attachedTokenId: tokenAt(at)?.id ?? null }
   if (!anchor) return null
+  if (tools.areaKind === 'rect') {
+    const shape: AreaShape = { kind: 'rect', originX: Math.floor(anchor.col), originY: Math.floor(anchor.row), toX: Math.floor(at.col), toY: Math.floor(at.row), sizeFt: 0 }
+    return { ...shape, sizeFt: rectSize(shape).w * 5 }
+  }
   const t = tokenAt(anchor)
   const from = t ? { x: t.x + Math.max(1, t.size) / 2, y: t.y + Math.max(1, t.size) / 2 } : { x: anchor.col, y: anchor.row }
   const raw = (Math.atan2(at.row - from.y, at.col - from.x) * 180) / Math.PI
@@ -61,10 +66,16 @@ export function areaDraft(anchor: Cell | null, at: Cell): SceneArea {
 function commit(shape: AreaShape): void {
   const p = tools.pending
   tools.pending = null
-  const area: AreaOverlay = { ...shape, id: newId(), floorId: storedFloorId(live.floorId), color: tools.areaColor, label: p?.label ?? `${shape.sizeFt}-foot ${shape.kind}`, ...(p ? { effect: p.effect } : {}) }
+  const { w, h } = rectSize(shape)
+  const area: AreaOverlay = {
+    ...shape, id: newId(), floorId: storedFloorId(live.floorId), color: tools.areaColor,
+    label: p?.label ?? (shape.kind === 'rect' ? `${w * 5}×${h * 5}-foot area` : `${shape.sizeFt}-foot ${AREA_KIND_LABEL[shape.kind]}`),
+    ...(p ? { effect: p.effect, ...(p.hazardId ? { hazardId: p.hazardId, lingering: p.lingering ?? null } : {}) } : {}),
+  }
   addArea(area)
-  // An ability's area asks for its saves right away
-  if (area.effect) { openAreaPrompt(area.id); tools.tool = 'select' }
+  // An ability's area asks for its saves right away; a hazard's waits for its trigger
+  if (area.effect && !p?.hazardId) openAreaPrompt(area.id)
+  if (p) tools.tool = 'select'
 }
 
 /** True when this click only set the starting point. */
@@ -80,6 +91,11 @@ export function startArea(spec: AreaSpec, sourceTokenId: string | null): void {
   Object.assign(tools, { areaKind: spec.kind, areaFt: spec.sizeFt, pending: { label: spec.label, effect: spec.effect } })
   if (spec.kind === 'emanation' && sourceTokenId) commit({ kind: 'emanation', originX: 0, originY: 0, sizeFt: spec.sizeFt, attachedTokenId: sourceTokenId })
   else tools.tool = 'area'
+}
+
+/** Starts drawing a hazard's rectangle: it carries the hazard's name and save, and asks again as the hazard does (domain/rules/hazards.ts). */
+export function startHazardArea(hazardId: string, label: string, effect: AreaEffect | null, lingering: AreaOverlay['lingering']): void {
+  Object.assign(tools, { tool: 'area', areaKind: 'rect', areaColor: '#5fae4a', pending: { label, effect, hazardId, lingering } })
 }
 
 /** Stairs tool: the first click sets one end, a click on another floor the other. */

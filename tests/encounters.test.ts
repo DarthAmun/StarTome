@@ -15,7 +15,7 @@ import { newRulesEntity } from '@/domain/rules/factory'
 import { floorsOf, MAIN_FLOOR } from '@/domain/rules/floors'
 import { encounterOwner, STASH } from '@/domain/rules/inventory'
 import { DEFAULT_GRID_LOOK } from '@/domain/rules/gridLabels'
-import { DEFAULT_PLAYER_PREFS, toPlayerScene, type PlayerSource } from '@/domain/rules/playerView'
+import { DEFAULT_PLAYER_PREFS, playerSightMode, toPlayerScene, type PlayerSource } from '@/domain/rules/playerView'
 import type { Creature, Item, RulesEntity } from '@/domain/rules/types'
 import { visibilityPolygon, wallAt, wallsToSegments, type Wall } from '@/domain/rules/walls'
 
@@ -105,6 +105,16 @@ describe('floors', () => {
     expect((await encounters.map(copy.id)).areas[0]).toMatchObject({ floorId: up.id })
   })
 
+  it('a copy\'s hazard areas belong to the copied hazards', async () => {
+    const enc = await createEncounter(C, 'Swamp')
+    const fog = await addCombatant(enc.id, { x: -1000, y: -1000, label: 'Fog', environment: true })
+    await patchMap(enc.id, { areas: [{ id: 'a', kind: 'map', hazardId: fog.id }, { id: 'b', kind: 'rect', hazardId: 'gone' }] })
+    const copy = (await cloneEncounter(enc.id))!
+    const copiedFog = (await encounters.combatants(copy.id))[0]!
+    expect(copiedFog.id).not.toBe(fog.id)
+    expect((await encounters.map(copy.id)).areas.map(a => (a as { hazardId?: string | null }).hazardId)).toEqual([copiedFog.id, null])
+  })
+
   it('removes a floor with what stands on it; removing the main floor promotes the nearest', async () => {
     const enc = await createEncounter(C, 'Tower', { map: { imageId: 'ground' } })
     const up = (await addFloorTo(enc.id, { image: { imageId: 'up' } }))!
@@ -186,6 +196,18 @@ describe('the encounter builder', () => {
     expect(actorId).toBeTruthy()
     await createEncounterFromBuild(C, { name: '', partyLevel: null, slots: [] })
     expect(await actors.list()).toHaveLength(2)
+  })
+
+  it('keeps environmental hazards off the map; every hazard starts hidden, complex ones act while hidden, simple ones take no turns', async () => {
+    const fog = { ...newRulesEntity('hazard', { name: 'Toxic Fog', game: 'pf2e' }), level: 2, traits: ['environmental'], complex: true, hp: null } as unknown as RulesEntity
+    const pit = { ...newRulesEntity('hazard', { name: 'Pit', game: 'pf2e' }), level: 1, traits: ['trap'] } as RulesEntity
+    await rulesTable().bulkPut([fog, pit])
+    const res = await createEncounterFromBuild(C, { name: 'Swamp', partyLevel: 2, slots: [{ rulesId: fog.id, count: 1, adjustment: null }, { rulesId: pit.id, count: 2, adjustment: null }] })
+    const tokens = await encounters.tokens(res.encounterId)
+    expect(tokens.find(t => t.name === 'Toxic Fog')).toMatchObject({ environment: true, visible: false, actsWhileHidden: true, takesTurns: true, x: -1000, y: -1000, floorId: null })
+    const pits = tokens.filter(t => t.name.startsWith('Pit'))
+    expect(pits.map(t => [t.environment, t.visible, t.takesTurns, t.x >= 0])).toEqual([[false, false, false, true], [false, false, false, true]])
+    expect(tokens.find(t => t.name === 'Kib' || t.playerToken)?.takesTurns ?? true).toBe(true)
   })
 })
 
@@ -315,6 +337,24 @@ describe('the players\' view of an encounter', () => {
     expect(scene.turns[0]).toEqual({ id: 'l', name: '?', image: null, dead: false, party: false, mystery: true })
     expect(scene.activeId).toBe('l')
     expect(scene.tokens.map(t => t.id)).toEqual(['h', 'f'])
+  })
+
+  it('shows the acting token\'s sight only while the players may see that token', () => {
+    const tokens = [{ id: 'hero', visible: true }, { id: 'lurker', visible: false }]
+    expect(playerSightMode('active', tokens, 'hero')).toBe('active')
+    // A hidden token's view would give away where it is
+    expect(playerSightMode('active', tokens, 'lurker')).toBe('group')
+    // Acting on another floor, or nobody acting
+    expect(playerSightMode('active', tokens, 'elsewhere')).toBe('group')
+    expect(playerSightMode('active', tokens, null)).toBe('group')
+    expect(playerSightMode('gm', tokens, 'hero')).toBe('group')
+    expect(playerSightMode('group', tokens, 'hero')).toBe('group')
+  })
+
+  it('names the environmental hazards the players know about, not hidden ones or those that are over', () => {
+    const environment = [{ name: 'Toxic Fog', visible: true, dead: false }, { name: 'Thin Air', visible: false, dead: false }, { name: 'Rockslide', visible: true, dead: true }]
+    expect(toPlayerScene({ ...input(), environment }).environment).toEqual(['Toxic Fog'])
+    expect(toPlayerScene(input()).environment).toEqual([])
   })
 })
 

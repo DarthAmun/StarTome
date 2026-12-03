@@ -1,11 +1,14 @@
 /**
- * Areas on the open encounter's map: bursts, cones, lines and emanations that
- * know which tokens stand in them, ask for saves, and may linger and ask again
- * when a token enters or starts or ends its turn inside.
+ * Areas on the open encounter's map: bursts, cones, lines, emanations,
+ * rectangles and whole floors that know which tokens stand in them, ask for
+ * saves, and may linger and ask again when a token enters or starts or ends
+ * its turn inside. A hazard's areas ask on the hazard's turn too, and rest
+ * while it is over.
  */
-import { cellsInArea, tokenInCells, type AreaOverlay, type AreaToken, type AreaTrigger } from '@/domain/rules/areas'
+import { newId } from '@/domain/ids'
+import { cellsInArea, tokenInCells, type AreaEffect, type AreaOverlay, type AreaToken, type AreaTrigger } from '@/domain/rules/areas'
 import type { Token } from '@/data/encounters'
-import { areaFloor, areas, live, moveHooks, saveMap, tokenFloor, tokensOn } from './live'
+import { areaFloor, areas, getToken, live, moveHooks, saveMap, storedFloorId, tokenFloor, tokensOn } from './live'
 import { turnHooks } from './turns'
 
 let nextPromptId = 1
@@ -35,8 +38,29 @@ export function closeAreaPrompt(id: number): void {
   live.areaPrompts = live.areaPrompts.filter(p => p.id !== id)
 }
 
+/** A hazard's area rests while the hazard is over (disabled, avoided) and is gone with it. */
+export function areaActive(a: AreaOverlay): boolean {
+  if (!a.hazardId) return true
+  const h = getToken(a.hazardId)
+  return !!h && !h.dead
+}
+/** A hazard's areas. */
+export const hazardAreas = (hazardId: string): AreaOverlay[] => areas().filter(a => a.hazardId === hazardId)
+
+/** Adds a hazard's area over the whole floor the GM looks at (thin air, a cold snap): it covers every token there. */
+export function addWholeFloorArea(hazardId: string, label: string, effect: AreaEffect | null, lingering: AreaOverlay['lingering']): void {
+  addArea({ id: newId(), kind: 'map', originX: 0, originY: 0, sizeFt: 0, floorId: storedFloorId(live.floorId), color: '#5fae4a', label, effect, lingering, hazardId })
+}
+
+/** Asks for the saves of every active area of a hazard (its routine): for everyone inside. */
+export function askHazard(hazardId: string, reason: string | null = null): number {
+  const list = hazardAreas(hazardId).filter(a => a.effect && areaActive(a))
+  for (const a of list) openAreaPrompt(a.id, null, reason)
+  return list.length
+}
+
 /** Lingering areas with this trigger on the token's floor. */
-const lingering = (trigger: AreaTrigger, t: Token) => areas().filter(a => a.effect && a.lingering?.trigger === trigger && areaFloor(a) === tokenFloor(t))
+const lingering = (trigger: AreaTrigger, t: Token) => areas().filter(a => a.effect && areaActive(a) && a.lingering?.trigger === trigger && areaFloor(a) === tokenFloor(t))
 
 function ask(token: Token, trigger: AreaTrigger, verb: string): void {
   for (const a of lingering(trigger, token)) if (tokenInCells(areaCells(a), asAreaToken(token))) openAreaPrompt(a.id, [token.id], `${token.name} ${verb} ${a.label}`)
@@ -50,7 +74,8 @@ moveHooks.push((t, x, y) => {
   }
 })
 turnHooks.turnEnd = t => ask(t, 'turn-end', 'ends its turn in')
-turnHooks.turnStart = t => ask(t, 'turn-start', 'starts its turn in')
+// A hazard's turn is its routine: its areas ask everyone inside
+turnHooks.turnStart = (t) => { ask(t, 'turn-start', 'starts its turn in'); askHazard(t.id, `${t.name}: routine`) }
 // Areas whose last round has passed go away at the start of a round
 turnHooks.newRound = (round) => {
   const done = new Set(areas().filter(a => a.lingering?.untilRound != null && round > a.lingering.untilRound).map(a => a.id))

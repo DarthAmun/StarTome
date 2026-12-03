@@ -195,6 +195,79 @@ test('the builder makes an encounter with the party; resolving awards XP and re-
   await expect(page.locator('[data-member="Ana"]').getByLabel('XP')).toHaveValue('0')
 })
 
+test('hazards: an object one stands on the map, an environmental one is the place; their areas ask for saves on the hazard\'s turn', async ({ page, context }) => {
+  await page.goto('/#/compendium/homebrew')
+  await page.getByRole('button', { name: 'PF2e', exact: true }).click()
+  await page.getByTestId('homebrew-paste').fill(JSON.stringify([
+    { kind: 'hazard', name: 'Toxic Fog', level: 2, traits: ['environmental'], complex: true, stealth: { bonus: 8 }, disable: 'DC 18 Survival to find clean air', routine: '(1 action) Everyone in the fog takes 1d6 poison damage (DC 18 basic Fortitude save).', actions: [] },
+    { kind: 'hazard', name: 'Spike Pit', level: 1, traits: ['trap', 'mechanical'], complex: false, stealth: { bonus: 6 }, disable: 'DC 16 Thievery', actions: [{ name: 'Fall', cost: 'reaction', section: 'offensive', traits: [], text: 'The creature falls in. DC 20 Reflex save to grab the edge.' }] },
+  ]))
+  await page.getByRole('button', { name: 'Check' }).click()
+  await page.getByTestId('homebrew-apply').click()
+  await expect(page.getByRole('heading', { name: 'Imported 2 entries' })).toBeVisible()
+
+  await newCampaign(page, 'Swamp', ['Ana'])
+  await page.getByRole('link', { name: 'Builder' }).click()
+  for (const name of ['Toxic Fog', 'Spike Pit']) {
+    await page.getByTestId('builder-search').fill(name)
+    await page.getByRole('button', { name: `Add ${name}` }).click()
+  }
+  await page.getByTestId('create-encounter').click()
+
+  // Both start hidden; the simple pit is out of the order, the fog has no token at all
+  const fog = page.locator('[data-hazard="Toxic Fog"]'), pit = page.locator('[data-hazard="Spike Pit"]')
+  await expect(fog).toContainText('Environment · complex')
+  await expect(fog).toContainText('DC 18 Survival')
+  await expect(pit).toContainText('On the map · simple')
+  await expect(turn(page, 'Toxic Fog')).toHaveCount(0)
+  await expect(page.getByTestId('difficulty')).toContainText('XP')
+
+  // The fog covers the whole floor; the pit gets a rectangle drawn on the map
+  await fog.getByRole('button', { name: 'Toxic Fog covers the whole floor' }).click()
+  await expect(fog.getByRole('button', { name: /whole floor/ })).toBeVisible()
+  await pit.getByRole('button', { name: 'Draw an area for Spike Pit' }).click()
+  const box = await page.getByTestId('encounter-map').boundingBox()
+  if (!box) throw new Error('no map')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.click(box.x + box.width / 2 + 80, box.y + box.height / 2 + 40)
+  await expect(pit.getByRole('button', { name: /rectangle/ })).toBeVisible()
+  await page.getByTestId('hazards').screenshot({ path: 'test-results/shots/encounter-hazards.png' })
+
+  // Ana acts first; on the fog's turn its routine asks everyone on the floor for the save
+  await turn(page, 'Ana').getByLabel('Initiative of Ana').fill('30')
+  await turn(page, 'Ana').getByLabel('Initiative of Ana').press('Enter')
+  await fog.getByRole('button', { name: 'Roll initiative for Toxic Fog' }).click()
+  await expect(turn(page, 'Toxic Fog')).toBeVisible()
+  // The turn order's rows have the token's menu, as on the map
+  await turn(page, 'Spike Pit').click({ button: 'right' })
+  await expect(page.getByTestId('map-menu')).toContainText('Spike Pit')
+  await page.getByTestId('map-menu').getByRole('button', { name: 'Show to players' }).click()
+  await expect(turn(page, 'Spike Pit')).not.toHaveClass(/hidden/)
+  await fog.click({ button: 'right' })
+  await expect(page.getByTestId('map-menu')).toContainText('Toxic Fog')
+  await page.keyboard.press('Escape')
+
+  await page.getByTestId('mode-run').click()
+  await page.getByTestId('next-turn').click()
+  await expect(page.locator('[data-save="Ana"]')).toBeVisible()
+  await expect(page.locator('[data-save="Spike Pit"]')).toHaveCount(0)
+  await page.getByTestId('area-apply').click()
+
+  // Once the players notice it, their window names it; over, it leaves the order
+  const players = await context.newPage()
+  await players.goto('/#/player/encounter')
+  await expect(players.getByTestId('player-turns')).toBeVisible()
+  await expect(players.getByTestId('player-environment')).toHaveCount(0)
+  await fog.getByTestId('hazard-visible').click()
+  await expect(fog.getByRole('button', { name: 'Hide Toxic Fog' })).toBeVisible()
+  await expect(players.getByTestId('player-environment')).toContainText('Toxic Fog')
+  await players.screenshot({ path: 'test-results/shots/encounter-hazards-players.png' })
+  await players.close()
+  await page.locator('aside').screenshot({ path: 'test-results/shots/encounter-hazards-run.png' })
+  await fog.getByLabel('Toxic Fog is over').check()
+  await expect(turn(page, 'Toxic Fog')).toHaveCount(0)
+})
+
 test('the map maker paints a room and makes it the encounter\'s map with walls', async ({ page }) => {
   await newCampaign(page, 'Dungeon')
   await page.getByTestId('new-encounter').click()

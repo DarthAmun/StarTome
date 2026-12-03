@@ -2,7 +2,8 @@
 /**
  * The turn order: round, whose turn it is, and each combatant's initiative, HP
  * and conditions. The HP field takes damage (a number) or healing (a negative
- * one) on Enter. Ticking rows shows, hides or removes several at once.
+ * one) on Enter. Ticking rows shows, hides or removes several at once; a
+ * right-click opens the token's menu, the same as on the map.
  */
 import { computed, ref } from 'vue'
 import { ChevronLeft, ChevronRight, Dices, Eye, EyeOff, Smartphone, Trash2 } from 'lucide-vue-next'
@@ -16,15 +17,15 @@ import { conditionColor } from './scene'
 import { nextTurn, order, prevTurn, round, turnIndex } from './turns'
 
 defineProps<{ running: boolean }>()
-const emit = defineEmits<{ edit: [id: string]; conditions: [id: string] }>()
+const emit = defineEmits<{ edit: [id: string]; conditions: [id: string]; context: [id: string, x: number, y: number] }>()
 
 const PRESETS: [string, string][] = [['Perception', ''], ['d20 + Perception', 'd20 + perception'], ['d20 + Stealth', 'd20 + stealth'], ['d20 + level', 'd20 + level']]
 const picked = ref<Set<string>>(new Set())
 const hpDraft = ref<Record<string, string>>({})
 const formula = ref(live.encounter?.initiativeFormula ?? '')
 const formulaOk = computed(() => !formula.value.trim() || validateFormula(formula.value))
-/** Tokens out of the order (dead, hidden and not acting) still show, below it. */
-const others = computed(() => live.tokens.filter(t => !order.value.some(o => o.id === t.id)))
+/** Tokens out of the order (dead, hidden and not acting) still show, below it. Environmental hazards out of the order are in the Environment panel. */
+const others = computed(() => live.tokens.filter(t => !t.environment && !order.value.some(o => o.id === t.id)))
 
 function saveFormula() { if (formulaOk.value) saveEncounter({ initiativeFormula: formula.value.trim() || null }) }
 function toggle(id: string) { const s = new Set(picked.value); if (s.has(id)) s.delete(id); else s.add(id); picked.value = s }
@@ -73,7 +74,7 @@ const abbr = (name: string) => conditionInfo(name)?.abbr ?? name.slice(0, 3).toU
       <button class="btn btn-icon btn-danger" title="Remove" @click="removePicked(running)"><Trash2 :size="14" /></button>
     </div>
     <ol>
-      <li v-for="(t, i) in [...order, ...others]" :key="t.id" class="row" :class="{ active: running && i === turnIndex && i < order.length, out: i >= order.length, sel: live.selectedId === t.id, hidden: !t.visible }" :data-turn="t.name" @click="live.selectedId = t.id" @dblclick="emit('edit', t.id)">
+      <li v-for="(t, i) in [...order, ...others]" :key="t.id" class="row" :class="{ active: running && i === turnIndex && i < order.length, out: i >= order.length, sel: live.selectedId === t.id, hidden: !t.visible }" :data-turn="t.name" @click="live.selectedId = t.id" @dblclick="emit('edit', t.id)" @contextmenu.prevent="live.selectedId = t.id; emit('context', t.id, $event.clientX, $event.clientY)">
         <input type="checkbox" :checked="picked.has(t.id)" :aria-label="`Tick ${t.name}`" @click.stop @change="toggle(t.id)" />
         <input class="init num" :value="t.initiative ?? ''" :aria-label="`Initiative of ${t.name}`" placeholder="–" @click.stop @change="setInitiative(t, $event)" />
         <button class="roll-one" :class="{ again: t.initiative !== null }" :title="t.initiative === null ? `Roll initiative for ${t.name}` : `Roll ${t.name}'s initiative again`" :aria-label="`Roll initiative for ${t.name}`" :data-roll-init="t.name" @click.stop="rollInitiativeFor(t.id)"><Dices :size="12" /></button>

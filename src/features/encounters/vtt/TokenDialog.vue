@@ -78,6 +78,7 @@ async function remove() { await removeTokens([t.value.id], live.encounter?.statu
       <div class="wide flags">
         <label><input type="checkbox" :checked="t.visible" @change="set({ visible: !t.visible })" /> Players see it</label>
         <label title="Stays in the turn order while hidden"><input type="checkbox" :checked="t.actsWhileHidden" @change="set({ actsWhileHidden: !t.actsWhileHidden })" /> Acts while hidden</label>
+        <label title="Off for a simple hazard: never in the turn order"><input type="checkbox" :checked="t.takesTurns" @change="set({ takesTurns: !t.takesTurns })" /> Takes turns</label>
         <label title="Shares its vision with the players, who see its exact HP"><input type="checkbox" :checked="t.playerToken" @change="set({ playerToken: !t.playerToken })" /> Player token</label>
         <label title="Fights with the party: worth no XP"><input type="checkbox" :checked="t.ally" @change="set({ ally: !t.ally })" /> Ally</label>
         <label title="Dying, wounded and recovery checks instead of being defeated at 0 HP"><input type="checkbox" :checked="usesDying(t)" @change="set({ usesDying: !usesDying(t) })" /> Uses dying rules</label>

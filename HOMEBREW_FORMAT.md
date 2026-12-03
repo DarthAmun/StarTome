@@ -159,6 +159,10 @@ All of these are required:
 
 Required: `complex`, `stealth`, `disable`, `actions`. The rest optional (`strikes` uses the creature strike shape).
 
+How a hazard shows up in an encounter: an **object** (a turret, a pit, a haunted mirror) is a token on the map; an **environment** (thin air, a radiation field, a toxic swamp) is the place itself, listed in the encounter's Environment panel with no token. It counts for XP like any hazard, and a complex one takes turns. Give it the trait `environmental`, or set `"presence": "environment"` (or `"object"`) to decide regardless of the traits.
+
+A hazard's areas on the map ask for the save its `routine` names, or else the first action that names one, so write the save the usual way: "DC 18 basic Fortitude save" with the damage (`1d6 poison damage`) in the same text.
+
 ### spell
 
 ```json

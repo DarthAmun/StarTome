@@ -172,6 +172,7 @@ export const KIND_SHAPES: Record<RulesKind, Shape> = {
   },
   hazard: {
     complex: req(bool),
+    presence: opt(oneOf(['object', 'environment'] as const)),
     stealth: req(either(
       (v, path, ctx) => (typeof v === 'number' ? (warn(ctx, path, `read as { "bonus": ${v} }`), { bonus: v }) : FAIL),
       shape({ bonus: req(numOrNull, null), note: opt(str) }),

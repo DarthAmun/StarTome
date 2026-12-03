@@ -24,9 +24,9 @@ let nextPromptId = 1
 
 const save = (id: string, patch: CombatantPatch) => patchCombatant(id, patch).catch(err => reportError('Saving the token', err))
 
-/** Who takes turns: alive and visible (or hidden but still acting), highest initiative first, unrolled last. */
+/** Who takes turns: alive and visible (or hidden but still acting), highest initiative first, unrolled last. Simple hazards never; the party's ship and environmental hazards only once they have initiative. */
 export const order = computed<Token[]>(() => live.tokens
-  .filter(t => (t.visible || t.actsWhileHidden) && !t.dead && !(t.sensor?.role === 'player-ship' && t.initiative === null))
+  .filter(t => t.takesTurns && (t.visible || t.actsWhileHidden) && !t.dead && !((t.sensor?.role === 'player-ship' || t.environment) && t.initiative === null))
   .sort((a, b) => (a.initiative === null ? (b.initiative === null ? 0 : 1) : b.initiative === null ? -1 : b.initiative - a.initiative)))
 
 export const turnIndex = computed(() => Math.max(0, order.value.findIndex(t => t.id === live.activeId)))

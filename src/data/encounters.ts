@@ -184,7 +184,7 @@ export async function removeFloorFrom(id: string, floorId: string | null): Promi
     const areas = areasOf(map).filter(a => (a.floorId ?? null) !== gone).map(retarget)
     await writeFloors(id, { encounter: out.write.encounter, map: { ...out.write.map, areas: areas as unknown as EncounterMap['areas'] } })
     const rows = await encounters.combatants(id)
-    await tokens().bulkDelete(rows.filter(t => !t.sensor && (t.floorId ?? null) === gone).map(t => t.id))
+    await tokens().bulkDelete(rows.filter(t => !t.sensor && !t.environment && (t.floorId ?? null) === gone).map(t => t.id))
     if (out.promoted) await tokens().bulkPut(rows.filter(t => t.floorId === out.promoted).map(retarget))
     done = true
   })
@@ -201,8 +201,12 @@ export async function cloneEncounter(id: string): Promise<Encounter | null> {
   const map = await encounters.map(id)
   const ids = new Map<string, string>()
   const rows = (await encounters.combatants(id)).map((c) => { const next = newId(); ids.set(c.id, next); return { ...c, id: next, encounterId: copy.id } })
-  // An emanation follows its token: point it at the copy
-  const areas = areasOf(map).map(a => (typeof a.attachedTokenId === 'string' ? { ...a, attachedTokenId: ids.get(a.attachedTokenId) ?? null } : a))
+  // An emanation follows its token, a hazard's area belongs to its hazard: point them at the copies
+  const areas = areasOf(map).map(a => ({
+    ...a,
+    ...(typeof a.attachedTokenId === 'string' ? { attachedTokenId: ids.get(a.attachedTokenId) ?? null } : {}),
+    ...(a.hazardId ? { hazardId: ids.get(a.hazardId) ?? null } : {}),
+  }))
   await maps().put(zEncounterMap.parse({ ...map, id: copy.id, areas: JSON.parse(JSON.stringify(areas)) as unknown[] }))
   await tokens().bulkPut(rows)
   return copy

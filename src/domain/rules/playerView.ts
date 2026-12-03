@@ -115,6 +115,8 @@ export interface PlayerScene {
   below: { map: ImageRef | null; grid: PlayerScene['grid']; fog: Record<string, string>; tokens: PlayerToken[] } | null
   /** How the grid looks: colour, lines every 5 squares, square names. */
   gridLook: GridLook
+  /** Environmental hazards the players know about (thin air, a toxic swamp): names only. */
+  environment: string[]
 }
 
 export function toPlayerToken(t: PlayerSource): PlayerToken {
@@ -158,6 +160,18 @@ export interface PlayerSceneInput {
   floorName?: string | null
   below?: { map: ImageRef | null; grid: PlayerScene['grid']; fog: Record<string, string>; tokens: PlayerSource[] } | null
   gridLook?: GridLook
+  /** Environmental hazards of the encounter; the hidden ones and those that are over are left out here. */
+  environment?: { name: string; visible: boolean; dead: boolean }[]
+}
+
+/**
+ * Whose sight the players' window shows. "Acting" shows the acting token's
+ * view only while the players may see that token: a hidden one (or one on
+ * another floor) would give away where it is, so then, and when the GM sees
+ * everything, the party's tokens' sight counts.
+ */
+export function playerSightMode(mode: 'gm' | 'active' | 'group', tokens: { id: string; visible: boolean }[], activeId: string | null): 'active' | 'group' {
+  return mode === 'active' && tokens.some(t => t.id === activeId && t.visible) ? 'active' : 'group'
 }
 
 export function toPlayerScene(i: PlayerSceneInput): PlayerScene {
@@ -173,5 +187,6 @@ export function toPlayerScene(i: PlayerSceneInput): PlayerScene {
     turns, prefs: { ...i.prefs }, floorName: i.floorName ?? null, gridLook: { ...(i.gridLook ?? DEFAULT_GRID_LOOK) },
     below: i.below ? { map: i.below.map, grid: { ...i.below.grid }, fog: { ...i.below.fog }, tokens: i.below.tokens.filter(t => t.visible && !t.sensor).map(toPlayerToken) } : null,
     sensor: i.zones ? { zones: i.zones, ships: i.tokens.filter(t => t.visible && t.sensor).map(toPlayerShip) } : null,
+    environment: (i.environment ?? []).filter(h => h.visible && !h.dead).map(h => h.name),
   }
 }

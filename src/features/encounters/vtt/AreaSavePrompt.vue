@@ -11,7 +11,7 @@ import { conditionInfo } from '@/domain/rules/conditions'
 import { checkDegree, type Degree } from '@/domain/rules/dcs'
 import { basicSaveDamage, DEGREE_LABEL, rollDie, rollExpression } from '@/domain/rules/rolls'
 import { statLinkOf, type Token } from '@/data/encounters'
-import { rulesGet } from '@/data/rules'
+import { rulesGet, rulesGetMany } from '@/data/rules'
 import AppDialog from '@/ui/components/AppDialog.vue'
 import { areaCells, asAreaToken, closeAreaPrompt } from './areasLive'
 import { addConditions, applyDamage, areaFloor, areas, live, logLine, tokensOn } from './live'
@@ -52,7 +52,12 @@ watch(() => prompt.value?.id, async () => {
   // Named tokens may stand on the sensor map; "everyone inside" is about the battle map
   const alive = (p.tokenIds ? live.tokens : tokensOn(areaFloor(a))).filter(t => !t.dead)
   const inside = new Set(tokensInArea(areaCells(a), alive.map(asAreaToken)).map(t => t.id))
-  const tokens = p.tokenIds ? alive.filter(t => p.tokenIds?.includes(t.id)) : alive.filter(t => inside.has(t.id))
+  let tokens = p.tokenIds ? alive.filter(t => p.tokenIds?.includes(t.id)) : alive.filter(t => inside.has(t.id))
+  // A hazard's area is for creatures: other hazards (a pit in the fog) do not save against it
+  if (a.hazardId) {
+    const kinds = new Map((await rulesGetMany(tokens.map(t => statLinkOf(t)?.rulesId).filter((id): id is string => !!id))).map(x => [x.id, x.kind]))
+    tokens = tokens.filter(t => t.id !== a.hazardId && kinds.get(statLinkOf(t)?.rulesId ?? '') !== 'hazard')
+  }
   rows.value = await Promise.all(tokens.map(async t => ({ token: t, modifier: await saveModifier(t, e.save), d20: null, damageOverride: null })))
 }, { immediate: true })
 // A prompt whose area is gone (removed, expired) closes by itself

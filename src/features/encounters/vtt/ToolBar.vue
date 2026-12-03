@@ -3,7 +3,7 @@
 import { CloudFog, Crosshair, MousePointer2, Radio, Ruler, Shapes } from 'lucide-vue-next'
 import { ArrowUpDown, BrickWall } from 'lucide-vue-next'
 import type { Component } from 'vue'
-import { AREA_KINDS } from '@/domain/rules/areas'
+import { AREA_KIND_LABEL, AREA_KINDS } from '@/domain/rules/areas'
 import { WALL_KINDS, WALL_LABEL } from '@/domain/rules/walls'
 import type { Tool } from './engine/types'
 import { floorOf, floors, live, saveFloor } from './live'
@@ -34,11 +34,11 @@ const pick = (id: Tool) => { tools.tool = id; if (id !== 'area') tools.pending =
       <button class="btn" @click="saveFloor({ fog: {} }, true)">Clear all</button>
     </div>
     <div v-else-if="tools.tool === 'area'" class="opts">
-      <select v-model="tools.areaKind" class="input sel" aria-label="Area shape"><option v-for="k in AREA_KINDS" :key="k" :value="k">{{ k }}</option></select>
-      <label class="faint"><input v-model.number="tools.areaFt" type="number" min="5" step="5" class="input num" aria-label="Area size in feet" /> ft</label>
+      <select v-model="tools.areaKind" class="input sel" aria-label="Area shape"><option v-for="k in AREA_KINDS" :key="k" :value="k">{{ AREA_KIND_LABEL[k] }}</option></select>
+      <label v-if="tools.areaKind !== 'rect'" class="faint"><input v-model.number="tools.areaFt" type="number" min="5" step="5" class="input num" aria-label="Area size in feet" /> ft</label>
       <input v-model="tools.areaColor" type="color" aria-label="Area colour" />
       <span v-if="tools.pending" class="chip"><Crosshair :size="12" /> placing {{ tools.pending.label }}</span>
-      <span class="faint">{{ tools.areaKind === 'cone' || tools.areaKind === 'line' ? 'Click where it starts (a token: from its edge), then aim.' : tools.areaKind === 'emanation' ? 'Click the creature it surrounds.' : 'Click a grid corner.' }}</span>
+      <span class="faint">{{ tools.areaKind === 'cone' || tools.areaKind === 'line' ? 'Click where it starts (a token: from its edge), then aim.' : tools.areaKind === 'emanation' ? 'Click the creature it surrounds.' : tools.areaKind === 'rect' ? 'Click one corner square, then the opposite one.' : 'Click a grid corner.' }}</span>
     </div>
     <div v-else-if="tools.tool === 'stairs'" class="opts" data-test="stairs-opts">
       <span v-if="floors().length < 2" class="faint">Stairs lead to another floor: add one with the floor switcher first.</span>

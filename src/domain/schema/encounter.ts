@@ -154,6 +154,10 @@ export const zCombatant = z.object({
   ally: z.boolean().default(false),
   /** null = party tokens use the dying rules, others are defeated at 0 HP. */
   usesDying: z.boolean().nullable().default(null),
+  /** False for a simple hazard: never in the turn order. */
+  takesTurns: z.boolean().default(true),
+  /** An environmental hazard: part of the encounter, not a token on the map (domain/rules/hazards.ts). */
+  environment: z.boolean().default(false),
   /** On the sensor map of a starship battle instead of the battle map. */
   sensor: z.object({
     zone: z.number(),

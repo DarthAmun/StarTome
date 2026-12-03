@@ -9,11 +9,17 @@
  * edge or corner; a line is 5 feet wide. Distances count diagonals 5/10/5
  * like movement. A square is in the area when its center is: the centers
  * of a 10-foot burst give the 12-square shape of the book's diagram.
+ *
+ * Two more for hazards of the environment (domain/rules/hazards.ts): a
+ * rectangle of squares (a swamp, a radiation leak) and the whole floor (thin
+ * air), which covers every token standing on it and is not drawn.
  */
 
-export type AreaKind = 'burst' | 'emanation' | 'cone' | 'line'
+export type AreaKind = 'burst' | 'emanation' | 'cone' | 'line' | 'rect' | 'map'
 
-export const AREA_KINDS: AreaKind[] = ['burst', 'emanation', 'cone', 'line']
+/** The shapes the area tool draws. */
+export const AREA_KINDS: AreaKind[] = ['burst', 'emanation', 'cone', 'line', 'rect']
+export const AREA_KIND_LABEL: Record<AreaKind, string> = { burst: 'burst', emanation: 'emanation', cone: 'cone', line: 'line', rect: 'rectangle', map: 'whole floor' }
 export const FEET_PER_SQUARE = 5
 
 export interface AreaShape {
@@ -26,6 +32,17 @@ export interface AreaShape {
   angle?: number
   /** An emanation's creature; it follows the token. */
   attachedTokenId?: string | number | null
+  /** A rectangle's far corner square (the origin is the first one); both are in it. */
+  toX?: number
+  toY?: number
+}
+
+/** Whether the map draws the area: the whole floor is not drawn, it would only tint every token. */
+export const drawnArea = (a: Pick<AreaShape, 'kind'>): boolean => a.kind !== 'map'
+
+/** A rectangle's squares across and down. */
+export function rectSize(a: AreaShape): { w: number; h: number } {
+  return { w: Math.abs(Math.floor(a.toX ?? a.originX) - Math.floor(a.originX)) + 1, h: Math.abs(Math.floor(a.toY ?? a.originY) - Math.floor(a.originY)) + 1 }
 }
 
 export interface AreaToken { id: string | number; gridX: number; gridY: number; size: number }
@@ -49,6 +66,15 @@ const key = (c: number, r: number) => `${c},${r}`
 export function cellsInArea(area: AreaShape, tokens: AreaToken[] = []): Set<string> {
   const size = Math.max(0, Math.floor(area.sizeFt / FEET_PER_SQUARE))
   const out = new Set<string>()
+  if (area.kind === 'map') {
+    for (const t of tokens) for (let dx = 0; dx < Math.max(1, t.size); dx++) for (let dy = 0; dy < Math.max(1, t.size); dy++) out.add(key(t.gridX + dx, t.gridY + dy))
+    return out
+  }
+  if (area.kind === 'rect') {
+    const x0 = Math.floor(area.originX), y0 = Math.floor(area.originY), x1 = Math.floor(area.toX ?? x0), y1 = Math.floor(area.toY ?? y0)
+    for (let c = Math.min(x0, x1); c <= Math.max(x0, x1); c++) for (let r = Math.min(y0, y1); r <= Math.max(y0, y1); r++) out.add(key(c, r))
+    return out
+  }
   if (area.kind === 'emanation') {
     const t = area.attachedTokenId != null ? tokens.find(x => x.id === area.attachedTokenId) : undefined
     const x0 = t ? t.gridX : Math.floor(area.originX)
@@ -158,6 +184,8 @@ export interface AreaOverlay extends AreaShape {
   lingering?: { trigger: AreaTrigger; untilRound?: number | null } | null
   /** The floor it lies on; missing or null = the main floor (domain/rules/floors.ts). */
   floorId?: string | null
+  /** The hazard it belongs to (its token's id): asks with the hazard's routine, stops when the hazard is over, goes when it is removed. */
+  hazardId?: string | null
 }
 
 export const AREA_SAVE_LABEL: Record<AreaSave, string> = { fort: 'Fortitude', ref: 'Reflex', will: 'Will' }
@@ -167,25 +195,27 @@ export const AREA_TRIGGER_LABEL: Record<AreaTrigger, string> = {
 
 const SAVE_BY_WORD: Record<string, AreaSave> = { reflex: 'ref', fortitude: 'fort', will: 'will' }
 
+/** The save a text asks for ("DC 22 basic Reflex save … 6d6 fire damage"), with no area needed: a hazard's routine. Null without a save DC. Roll chips (::dice[…]) count as their text. */
+export function parseSaveEffect(text: string): AreaEffect | null {
+  const plain = text.replace(/::(?:dice|button)\[([^\]|]+)(?:\|[^\]]*)?\]/g, '$1')
+  const save = plain.match(/DC\s*(\d+)\s+(basic\s+)?(reflex|fortitude|will)/i)
+  if (!save) return null
+  const dmg = plain.match(/(\d+d\d+(?:\s*[+-]\s*\d+)?)\s+([a-z]+)(?:\s+damage)?/i)
+  return {
+    save: SAVE_BY_WORD[save[3]!.toLowerCase()] ?? 'ref',
+    dc: Number(save[1]),
+    basic: !!save[2],
+    damage: dmg ? { formula: dmg[1]!.replace(/\s/g, ''), type: dmg[2]!.toLowerCase() } : null,
+  }
+}
+
 /**
  * The area effect an ability's text describes, e.g. "… in a 20-foot burst …
  * DC 22 basic Reflex save … 6d6 fire damage": shape, save and damage. Null
- * unless it names both an area and a save DC. Roll chips (::dice[…]) count
- * as their text.
+ * unless it names both an area and a save DC.
  */
 export function parseAreaEffect(text: string): { kind: AreaKind; sizeFt: number; effect: AreaEffect } | null {
-  const plain = text.replace(/::(?:dice|button)\[([^\]|]+)(?:\|[^\]]*)?\]/g, '$1')
-  const area = parseAreaText(plain)
-  const save = plain.match(/DC\s*(\d+)\s+(basic\s+)?(reflex|fortitude|will)/i)
-  if (!area || !save) return null
-  const dmg = plain.match(/(\d+d\d+(?:\s*[+-]\s*\d+)?)\s+([a-z]+)(?:\s+damage)?/i)
-  return {
-    ...area,
-    effect: {
-      save: SAVE_BY_WORD[save[3]!.toLowerCase()] ?? 'ref',
-      dc: Number(save[1]),
-      basic: !!save[2],
-      damage: dmg ? { formula: dmg[1]!.replace(/\s/g, ''), type: dmg[2]!.toLowerCase() } : null,
-    },
-  }
+  const area = parseAreaText(text.replace(/::(?:dice|button)\[([^\]|]+)(?:\|[^\]]*)?\]/g, '$1'))
+  const effect = parseSaveEffect(text)
+  return area && effect ? { ...area, effect } : null
 }

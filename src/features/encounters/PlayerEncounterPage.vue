@@ -76,6 +76,9 @@ onBeforeUnmount(() => { offs.forEach(off => off()); observer?.disconnect(); engi
         </span>
       </li>
     </ol>
+    <ul v-if="scene?.environment?.length" class="env" :class="{ raised: !!scene.sensor }" data-test="player-environment">
+      <li v-for="name in scene.environment" :key="name">⚠ {{ name }}</li>
+    </ul>
     <div v-if="scene?.sensor" class="sensor" data-test="player-sensor" :style="{ gridTemplateColumns: `repeat(${scene.sensor.zones}, minmax(0, 1fr))` }">
       <div v-for="z in scene.sensor.zones" :key="z" class="zone">
         <span v-for="s in scene.sensor.ships.filter(x => x.zone === z - 1)" :key="s.id" class="ship" :class="s.side" :title="s.conditions.join(', ')">
@@ -105,5 +108,7 @@ onBeforeUnmount(() => { offs.forEach(off => off()); observer?.disconnect(); engi
 .sensor { position: absolute; left: .6rem; right: .6rem; bottom: .6rem; display: grid; gap: 3px; background: rgb(10 10 22 / .78); border-radius: 8px; padding: .4rem; }
 .zone { min-height: 3.2rem; border: 1px solid #33334d; border-radius: 4px; display: flex; flex-direction: column; gap: 2px; padding: 2px; font-size: .78rem; }
 .ship { display: flex; flex-direction: column; line-height: 1.15; } .ship small { opacity: .75; } .ship.party { color: #3bbfa8; } .ship.ally { color: #7fb2e6; } .ship.enemy { color: #e86a6a; } .ship.hazard { color: #d9c34a; }
+.env { position: absolute; left: .6rem; bottom: .6rem; margin: 0; padding: .35rem .6rem; list-style: none; display: flex; flex-direction: column; gap: .15rem; border-radius: 8px; background: rgb(10 10 22 / .78); color: #e8b36a; font-weight: 600; }
+.rail-left .env { left: auto; right: .6rem; } .env.raised { bottom: 6.5rem; }
 .mystery { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #23233a; font-size: 1.3rem; color: #8a88a0; }
 </style>

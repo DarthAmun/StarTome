@@ -4,12 +4,13 @@
  * Pictures are not sent: both windows read them from the same local storage.
  */
 import { ref, watch } from 'vue'
-import { DEFAULT_PLAYER_PREFS, readPlayerPrefs, toPlayerScene, type PlayerViewPrefs } from '@/domain/rules/playerView'
+import { DEFAULT_PLAYER_PREFS, playerSightMode, readPlayerPrefs, toPlayerScene, type PlayerViewPrefs } from '@/domain/rules/playerView'
 import { workspace } from '@/data/repo'
 import { onPlayerMessage, openPlayerWindow, sendToPlayers, type PlayerMessage } from '@/services/playerLink'
 import { areaCells } from './areasLive'
+import { drawnArea } from '@/domain/rules/areas'
 import { playersFloor } from '@/domain/rules/playerFloor'
-import { areasOn, floors, floorWalls, live, mapTokens } from './live'
+import { areasOn, floors, floorWalls, getToken, live, mapTokens } from './live'
 import { sightFor } from './scene'
 import { zones } from './starshipLive'
 import { order, round } from './turns'
@@ -31,9 +32,8 @@ function send(): void {
   const seen = playersFloor(enc, map, mapTokens(), { gmFloor: live.floorId, locked: live.playerFloorId, activeId: live.activeId })
   const floor = seen.floor, tokens = seen.tokens, below = seen.below
   shownFloorId = floor.id
-  // With sight on and the GM seeing everything, players see what their tokens see together;
-  // an acting token on another floor sees nothing here, so then the party's sight counts
-  const mode = live.fovMode === 'gm' || (live.fovMode === 'active' && !tokens.some(t => t.id === live.activeId)) ? 'group' : live.fovMode
+  // The party's sight, unless the acting token's view is shown and the players may see it here
+  const mode = playerSightMode(live.fovMode, tokens, live.activeId)
   const sight = sightFor(enc.fovEnabled, mode, tokens, live.activeId, floorWalls(floor), mapSquares.value, false).lit
   // No darkness at all is drawn for an empty list: when the party stands on other floors only, this one stays dark
   const lit = enc.fovEnabled && !sight.length && mapTokens().some(t => t.playerToken) ? [[]] : sight
@@ -45,8 +45,10 @@ function send(): void {
       floorName: floors().length > 1 ? floor.name : null, gridLook: map.gridLook,
       below: below ? { map: below.floor.image, grid: below.floor.grid, fog: below.floor.fog, tokens: below.tokens } : null,
       zones: live.tokens.some(t => t.sensor) ? zones.value : null,
-      areas: areasOn(floor.id).map(a => ({ id: a.id, color: a.color, hidden: a.hidden, cells: [...areaCells(a)] })),
+      // A hazard's area shows once the hazard does; the whole floor is not drawn
+      areas: areasOn(floor.id).filter(drawnArea).map(a => ({ id: a.id, color: a.color, hidden: a.hidden || (!!a.hazardId && !getToken(a.hazardId)?.visible), cells: [...areaCells(a)] })),
       lit,
+      environment: live.tokens.filter(t => t.environment).map(t => ({ name: t.name, visible: t.visible, dead: t.dead })),
       running: enc.status === 'active', round: round.value, activeId: live.activeId, prefs: playerPrefs.value,
     }),
   })) as PlayerMessage)

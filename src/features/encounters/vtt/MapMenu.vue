@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The right-click menu of the map: for a token, a wall, an area, or the bare map. */
+/** The right-click menu of the map (and of the turn order's and hazards' rows): for a token, a wall, an area, or the bare map. */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { conditionInfo } from '@/domain/rules/conditions'
 import { isDoorWall, WALL_KINDS, WALL_LABEL, type WallKind } from '@/domain/rules/walls'
@@ -20,7 +20,7 @@ const stair = computed(() => (live.encounter && live.map && props.hit.stairId ? 
 /** The floors above and below the token's. */
 const beside = computed(() => {
   const t = token.value
-  if (!t || t.sensor || !live.encounter || !live.map) return { up: undefined, down: undefined }
+  if (!t || t.sensor || t.environment || !live.encounter || !live.map) return { up: undefined, down: undefined }
   const at = tokenFloor(t)
   return { up: floorBeside(live.encounter, live.map, at, 1), down: floorBeside(live.encounter, live.map, at, -1) }
 })

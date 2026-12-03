@@ -1117,6 +1117,12 @@ Everything left out or left open so far, gathered from the phase entries above. 
 - ~~The final parity audit~~ done 2026-11-30: every line of section 2 is ticked or marked as decided. Its four gaps (search scope E1, `#tag` and campaign chip E2, new window and pin from search E3, party panel on the board F11) were closed the same day in 1.6.0.
 - "Waiting for other tabs to close" during a database upgrade (the second half of A12): there is only one database version so far, so there is nothing to wait for yet.
 
+**Hazards in encounters** (user, 2026-12-03; built in 1.8.0)
+
+A hazard is either an **object** (a token on the map) or an **environment** (the place itself): `presence` on the entry, else the `environmental` trait (`domain/rules/hazards.ts`). Every hazard starts hidden; a complex one acts while hidden, a simple one has `takesTurns: false` and stays out of the order. An environmental one is a combatant with `environment: true`, kept off the map. The side panel's **Hazards** section lists both kinds: disable, routine, show to players, "over" (out of the order, its areas rest), initiative, and its areas. An area belongs to its hazard by `hazardId` (the token's id): a rectangle drawn on the map (`rect`, the area tool has it too) or the whole floor (`map`, not drawn, covers every token on it). It takes its save from the hazard's routine or first action naming one (`parseSaveEffect`); a complex hazard's areas ask everyone inside on its turn, a simple one's when a creature walks in, the whole floor by hand. Other hazards do not save against a hazard's area. Its areas are hidden from the players until the hazard is shown, and go with it when it is removed. The players' window names the shown environmental hazards that are not over.
+
+Not built: painting single squares (an odd shape is several rectangles); an object hazard's trigger area does not open the hazard's reaction, only its save.
+
 **Small things not built** (say which you want; none is planned otherwise)
 
 - *World:* `{{` completion and links for recorded historical states (decision F4 cut their links).

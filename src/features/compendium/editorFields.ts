@@ -179,7 +179,9 @@ export const KIND_SECTIONS: Record<RulesKind, Section[]> = {
   ],
   hazard: [
     { title: 'Hazard', fields: [
-      f('complex', 'Complex', 'bool'), f('stealth.bonus', 'Stealth', 'nullNumber'), f('stealth.note', 'Stealth note', 'optText'),
+      f('complex', 'Complex', 'bool'),
+      f('presence', 'In an encounter', 'optText', { options: [['', 'From the traits'], ['object', 'An object on the map'], ['environment', 'The environment']] }),
+      f('stealth.bonus', 'Stealth', 'nullNumber'), f('stealth.note', 'Stealth note', 'optText'),
       f('disable', 'Disable', 'area', { span: 3 }), f('ac', 'AC', 'optNumber'), f('hardness', 'Hardness', 'optNumber'), f('hp', 'HP', 'optNumber'),
       f('saves.fort', 'Fortitude', 'optNumber'), f('saves.ref', 'Reflex', 'optNumber'), f('saves.will', 'Will', 'optNumber'), f('bt', 'Broken threshold', 'optNumber'), ...IWR,
       f('routine', 'Routine', 'area', { span: 3 }), f('reset', 'Reset', 'area', { span: 3 }),

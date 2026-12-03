@@ -184,6 +184,8 @@ export interface Creature extends RulesEntityBase {
 export interface Hazard extends RulesEntityBase {
   kind: 'hazard'
   complex: boolean
+  /** How it shows up in an encounter; missing = read from the traits (domain/rules/hazards.ts). */
+  presence?: 'object' | 'environment'
   stealth: { bonus: number | null; note?: string }
   disable: string
   ac?: number

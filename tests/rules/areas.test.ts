@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellsInArea, edgeOrigin, gridSteps, parseAreaEffect, parseAreaText, snapAngle45, tokensInArea } from '@/domain/rules/areas'
+import { cellsInArea, drawnArea, edgeOrigin, gridSteps, parseAreaEffect, parseAreaText, parseSaveEffect, rectSize, snapAngle45, tokensInArea } from '@/domain/rules/areas'
 
 const sorted = (s: Set<string>) => [...s].sort()
 
@@ -71,6 +71,28 @@ describe('lines', () => {
     expect(cellsInArea({ kind: 'line', originX: 5, originY: 5.5, sizeFt: 30, angle: 180 }).has('4,5')).toBe(true)
     const diag = cellsInArea({ kind: 'line', originX: 0.5, originY: 0.5, sizeFt: 15, angle: 45 })
     expect(diag.has('0,0') && diag.has('1,1') && diag.has('2,2')).toBe(true)
+  })
+})
+
+describe('rectangles and the whole floor', () => {
+  it('a rectangle covers the squares between two corners, drawn either way', () => {
+    const a = { kind: 'rect' as const, originX: 3, originY: 2, toX: 1, toY: 3, sizeFt: 15 }
+    expect([...cellsInArea(a)].sort()).toEqual(['1,2', '1,3', '2,2', '2,3', '3,2', '3,3'])
+    expect(rectSize(a)).toEqual({ w: 3, h: 2 })
+    expect([...cellsInArea({ kind: 'rect', originX: 4.5, originY: 4.5, sizeFt: 5 })]).toEqual(['4,4'])
+  })
+
+  it('the whole floor covers every token on it and is not drawn', () => {
+    const map = { kind: 'map' as const, originX: 0, originY: 0, sizeFt: 0 }
+    const cells = cellsInArea(map, [{ id: 'a', gridX: 1, gridY: 1, size: 1 }, { id: 'b', gridX: 9, gridY: 4, size: 2 }])
+    expect([...cells].sort()).toEqual(['1,1', '10,4', '10,5', '9,4', '9,5'])
+    expect(drawnArea(map)).toBe(false)
+    expect(drawnArea({ kind: 'rect' })).toBe(true)
+  })
+
+  it('a save without an area is read too (a hazard\'s routine)', () => {
+    expect(parseSaveEffect('Everyone takes ::dice[1d6 cold] damage (DC 15 Fortitude save).')).toEqual({ save: 'fort', dc: 15, basic: false, damage: { formula: '1d6', type: 'cold' } })
+    expect(parseSaveEffect('It creaks.')).toBeNull()
   })
 })
 

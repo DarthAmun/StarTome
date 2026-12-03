@@ -16,6 +16,7 @@ import { freeSpots, rollInitiative, rulesScope, tokenStats, type Adjustment } fr
 import type { TokenCondition } from '@/domain/rules/conditions'
 import { damageWithTemp, grantTemp } from '@/domain/rules/hp'
 import { hpChangeEffects, type ConditionChange, type Degree, type TurnPromptSeed } from '@/domain/rules/turnEffects'
+import { hazardPlacement, isEnvironmentHazard, OFF_MAP, takesTurns } from '@/domain/rules/hazards'
 import type { Hazard, RulesEntity } from '@/domain/rules/types'
 import { floorById, floorsOf, floorWrite, MAIN_FLOOR, onFloor, stairsOn, stairUnder, storedFloorId, type FloorChange, type FloorView } from '@/domain/rules/floors'
 import type { ActorRef, CombatLogEntry, Encounter, EncounterMap } from '@/domain/schema'
@@ -117,8 +118,8 @@ export async function reloadMap(): Promise<void> {
 export { onFloor, storedFloorId }
 export const getToken = (id: string | null | undefined): Token | undefined => live.tokens.find(t => t.id === id)
 export const usesDying = (t: Token): boolean => t.usesDying ?? t.playerToken
-/** Tokens on the battle map (starships stand on the sensor map instead). */
-export const mapTokens = (): Token[] => live.tokens.filter(t => !t.sensor)
+/** Tokens on the battle map (starships stand on the sensor map instead; environmental hazards on none). */
+export const mapTokens = (): Token[] => live.tokens.filter(t => !t.sensor && !t.environment)
 
 // ── Loading ────────────────────────────────────────────────────────────────
 
@@ -335,6 +336,12 @@ export async function removeTokens(ids: string[], remember = false): Promise<voi
   }
   live.tokens = live.tokens.filter(t => !ids.includes(t.id))
   if (live.selectedId && ids.includes(live.selectedId)) live.selectedId = null
+  // A hazard's areas go with it
+  const kept = areas().filter(a => !a.hazardId || !ids.includes(a.hazardId))
+  if (kept.length < areas().length) {
+    saveMap({ areas: kept as unknown as Record<string, unknown>[] }, true)
+    live.areaPrompts = live.areaPrompts.filter(p => kept.some(a => a.id === p.areaId))
+  }
   await removeCombatants(ids).catch(fail('Removing the token'))
 }
 
@@ -378,10 +385,15 @@ export async function placeCreature(rulesId: string, x: number, y: number, adjus
   const stats = tokenStats(entry, adjustment)
   const hp = { current: stats.hpMax, max: stats.hpMax, temp: 0 }
   const image = imageOfRules((entry as { tokenImg?: string | null }).tokenImg ?? null)
-  return place(spots(x, y, stats.size, opts).map(s => ({
-    ...s, ref: { kind: 'rules', rulesId, adjustment } as ActorRef, size: stats.size, hp, ac: stats.ac, image,
-    initiative: opts.rollInitiative ? initiativeFor({ hp, ac: stats.ac }, entry, adjustment) : null,
-  })), opts)
+  const ref = { kind: 'rules', rulesId, adjustment } as ActorRef
+  // A hazard starts hidden; an environmental one is the place itself, with no square (domain/rules/hazards.ts)
+  const hazard = hazardPlacement(entry)
+  const roll = () => (opts.rollInitiative && takesTurns(entry) ? initiativeFor({ hp, ac: stats.ac }, entry, adjustment) : null)
+  if (isEnvironmentHazard(entry)) {
+    const count = Math.max(1, Math.min(20, Math.floor(opts.count ?? 1)))
+    return place(Array.from({ length: count }, (_, i) => ({ ...OFF_MAP, ...hazard, ref, hp, ac: stats.ac, image, label: count > 1 ? `${entry.name} ${i + 1}` : null, initiative: roll() })), opts)
+  }
+  return place(spots(x, y, stats.size, opts).map(s => ({ ...s, ...hazard, ref, size: stats.size, hp, ac: stats.ac, image, initiative: roll() })), opts)
 }
 
 /** Places a library token. `unlinked` is true for a bare token, so the page can offer a stat block. */
@@ -442,6 +454,8 @@ async function rollInitiativeOf(todo: Token[]): Promise<void> {
   const entries = new Map((await rulesGetMany([...new Set(todo.map(t => statLinkOf(t)?.rulesId).filter((id): id is string => !!id))])).map(e => [e.id, e]))
   for (const t of todo) {
     const link = statLinkOf(t)
+    // A simple hazard never takes a turn
+    if (!t.takesTurns) continue
     t.initiative = initiativeFor(t, link ? entries.get(link.rulesId) : undefined, link?.adjustment ?? null, initiativeModifier.of(t))
     saveToken(t.id, { initiative: t.initiative })
   }

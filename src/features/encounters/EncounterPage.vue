@@ -25,6 +25,7 @@ import ConditionsDialog from './vtt/ConditionsDialog.vue'
 import type { Cell } from './vtt/engine/types'
 import { areas, flushSaves, getToken, live, loadEncounter, placeActor, placeCreature, saveEncounter, tokenFloor, type FovMode } from './vtt/live'
 import FloorBar from './vtt/FloorBar.vue'
+import HazardPanel from './vtt/HazardPanel.vue'
 import FloorImagesDialog from './vtt/FloorImagesDialog.vue'
 import { offerImages, pendingImages } from './vtt/floorImages'
 import StairPrompt from './vtt/StairPrompt.vue'
@@ -84,7 +85,7 @@ const editArea = computed<AreaOverlay | undefined>(() => areas().find(a => a.id 
 // When the turn passes to a token on another floor, the view goes there
 watch(() => live.activeId, (id) => {
   const t = getToken(id)
-  if (t && !t.sensor && enc.value?.status === 'active') live.floorId = tokenFloor(t)
+  if (t && !t.sensor && !t.environment && enc.value?.status === 'active') live.floorId = tokenFloor(t)
 })
 const FOV: [FovMode, string, string][] = [['gm', 'All', 'You see everything; players see what their tokens see'], ['active', 'Acting', 'Only what the acting token sees'], ['group', 'Party', 'What the players\' tokens see together']]
 
@@ -135,6 +136,12 @@ function openStat() {
   const t = selected.value, link = t ? statLinkOf(t) : null
   if (link) peek({ kind: 'rules', id: link.rulesId, adjustment: link.adjustment })
   else if (t?.ref.kind === 'entry') peek({ kind: 'entry', id: t.ref.entryId })
+}
+
+/** A right-click on a row of the turn order or the hazards: the token's menu, as on the map. */
+function tokenMenu(id: string, x: number, y: number) {
+  const t = getToken(id)
+  if (t) menu.value = { hit: { tokenId: id, wallId: null, areaId: null, stairId: null, cell: { col: t.x, row: t.y } }, x, y }
 }
 
 function stageClick(e: MouseEvent) {
@@ -198,12 +205,13 @@ function onKey(e: KeyboardEvent) {
     </div>
 
     <aside class="side ws-pane">
+      <HazardPanel :running="mode === 'run'" @area="areaId = $event" @context="tokenMenu" />
       <StationsPanel v-if="shipInfoNow" v-model:placing="placing" />
       <SensorPanel v-if="shipInfoNow?.role === 'battle'" />
       <PreparePanel v-if="mode === 'prepare'" @unlinked="editId = $event" />
       <div v-if="mode !== 'prepare'" class="tabs segmented"><button :class="{ on: side === 'order' }" @click="side = 'order'">Turn order</button><button :class="{ on: side === 'log' }" data-test="tab-log" @click="side = 'log'">Log ({{ live.log.length }})</button></div>
       <LogPanel v-if="mode !== 'prepare' && side === 'log'" class="fill" />
-      <TurnOrder v-else class="fill" :running="mode === 'run'" @edit="editId = $event" @conditions="condId = $event" />
+      <TurnOrder v-else class="fill" :running="mode === 'run'" @edit="editId = $event" @conditions="condId = $event" @context="tokenMenu" />
       <div v-if="selected" class="sel" data-test="selected-token">
         <b>{{ selected.name }}</b>
         <span class="num dim"><template v-if="selected.hp.max !== null">{{ selected.hp.current }}/{{ selected.hp.max }} HP</template><template v-if="selected.ac !== null"> · AC {{ selected.ac }}</template></span>
@@ -211,7 +219,7 @@ function onKey(e: KeyboardEvent) {
         <button v-if="statLinkOf(selected) || selected.ref.kind === 'entry'" class="btn" data-test="open-stat" @click="openStat">{{ statLinkOf(selected) ? 'Stat block' : 'NPC' }}</button>
         <button class="btn" @click="editId = selected.id">Edit</button>
         <label class="target">Attacks target
-          <select v-model="targetId" class="input" aria-label="Target"><option :value="null">nobody</option><option v-for="t in live.tokens.filter(x => x.id !== selected!.id)" :key="t.id" :value="t.id">{{ t.name }}{{ t.ac !== null ? ` (AC ${t.ac})` : '' }}</option></select>
+          <select v-model="targetId" class="input" aria-label="Target"><option :value="null">nobody</option><option v-for="t in live.tokens.filter(x => x.id !== selected!.id && !x.environment)" :key="t.id" :value="t.id">{{ t.name }}{{ t.ac !== null ? ` (AC ${t.ac})` : '' }}</option></select>
         </label>
         <LinkedSheet :token="selected" />
       </div>
