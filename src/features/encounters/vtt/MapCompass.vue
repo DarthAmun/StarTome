@@ -19,7 +19,7 @@
 </template>
 
 <style scoped>
-.compass { position: absolute; right: .7rem; bottom: .7rem; z-index: 3; width: 76px; height: 76px; pointer-events: none; user-select: none; opacity: .82; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
+.compass { position: absolute; right: .7rem; bottom: .7rem; z-index: 3; width: 160px; height: 160px; pointer-events: none; user-select: none; opacity: .82; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
 .ring { fill: rgb(10 10 22 / .45); stroke: #c9b27a; stroke-width: 1.2; }
 .lit { fill: #e8e2cc; } .dark { fill: #8a7a52; } .north { fill: #c94a3a; }
 text { fill: #e8e2cc; font: 700 12px var(--font-title, serif); text-anchor: middle; dominant-baseline: central; }
