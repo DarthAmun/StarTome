@@ -27,6 +27,16 @@ export interface TokenTimer {
   visibleToPlayers?: boolean
 }
 
+/** A line the GM wants to see at the start or end of a token's turn, every turn until removed ("Regeneration 10, not fire or acid"). */
+export interface TokenReminder {
+  id: string
+  text: string
+  when: 'start' | 'end'
+}
+
+/** Damage types persistent damage comes in, for the form that adds it. */
+export const PERSISTENT_TYPES = ['acid', 'bleed', 'bludgeoning', 'cold', 'electricity', 'fire', 'force', 'mental', 'piercing', 'poison', 'slashing', 'sonic', 'spirit', 'vitality', 'void'] as const
+
 export type ConditionGroup = 'abilities' | 'death' | 'senses' | 'detection' | 'attitudes' | 'other' | 'starship'
 
 export interface ConditionCatalogEntry {

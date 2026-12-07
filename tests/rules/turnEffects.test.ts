@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  reminderNotes,
   DEFAULT_AUTOMATION, conditionValue, endOfTurn, flatCheckDegree, hasCondition, hpChangeEffects,
   parsePersistent, persistentCheck, recoveryCheck, revertChanges, startOfTurn,
 } from '@/domain/rules/turnEffects'
@@ -126,5 +127,20 @@ describe('undo', () => {
 
     const drop = hpChangeEffects([], { from: 5, to: 0 }, true, on)
     expect(revertChanges(drop.conditions, drop.changes)).toEqual([])
+  })
+})
+
+describe('reminders', () => {
+  const reminders = [
+    { id: 'a', text: 'Regeneration 10 (not fire or acid)', when: 'start' as const },
+    { id: 'b', text: 'Sustain Spiritual Weapon', when: 'end' as const },
+    { id: 'c', text: '   ', when: 'start' as const },
+  ]
+  it('give a note for the start or the end of the turn, named after the token', () => {
+    expect(reminderNotes('Troll', reminders, 'start')).toEqual(['Troll · start of turn: Regeneration 10 (not fire or acid)'])
+    expect(reminderNotes('Troll', reminders, 'end')).toEqual(['Troll · end of turn: Sustain Spiritual Weapon'])
+  })
+  it('none for a token from before reminders', () => {
+    expect(reminderNotes('Wolf', undefined, 'start')).toEqual([])
   })
 })

@@ -56,7 +56,8 @@ onBeforeUnmount(() => { document.removeEventListener('mousedown', outside); docu
       <header>{{ token.name }}</header>
       <button @click="done(() => emit('edit', token!.id))">Edit…</button>
       <div class="quick"><button v-for="c in QUICK" :key="c" :class="{ on: token.conditions.some(x => x.name === c) }" @click="toggleCondition(c)">{{ c }}</button></div>
-      <button @click="done(() => emit('conditions', token!.id))">All conditions…</button>
+      <button @click="done(() => emit('conditions', token!.id))">All conditions… <span class="faint">persistent damage</span></button>
+      <button data-test="menu-reminders" @click="done(() => emit('edit', token!.id))">Timers and reminders…</button>
       <div class="amount">
         <input v-model.number="amount" type="number" min="0" class="input num" placeholder="amount" aria-label="Amount" @keydown.enter="done(() => amount && applyDamage(token!.id, amount))" />
         <button title="Damage" @click="done(() => amount && applyDamage(token!.id, amount))">Damage</button>

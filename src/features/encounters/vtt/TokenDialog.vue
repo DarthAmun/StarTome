@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Everything about one token on the map: what it is, its numbers, its timers and its flags. Changes apply at once. */
+/** Everything about one token on the map: what it is, its numbers, its timers, reminders and flags. Changes apply at once. */
 import { computed, ref } from 'vue'
 import { RotateCcw, Trash2 } from 'lucide-vue-next'
 import { ADJUSTMENT_LABEL, type Adjustment } from '@/domain/rules/combat'
@@ -10,7 +10,7 @@ import { rulesGet } from '@/data/rules'
 import { peek } from '@/ui/workbench'
 import CreaturePicker from '../CreaturePicker.vue'
 import { applyDamage, grantTempHp, live, removeTokens, setStatBlock, updateToken, usesDying } from './live'
-import { addTimer, setTimers } from './turns'
+import { addReminder, addTimer, setReminders, setTimers } from './turns'
 
 const props = defineProps<{ token: Token }>()
 const emit = defineEmits<{ close: []; conditions: [] }>()
@@ -21,6 +21,7 @@ const linked = useLive(async () => (link.value ? (await rulesGet(link.value.rule
 const amount = ref<number | null>(null)
 const critical = ref(false)
 const timer = ref({ name: '', turns: 3, visible: false })
+const reminder = ref<{ text: string; when: 'start' | 'end' }>({ text: '', when: 'start' })
 const linking = ref(false)
 
 const set = (patch: CombatantPatch) => updateToken(t.value.id, patch)
@@ -37,6 +38,7 @@ function setAdjustment(e: Event) {
   const v = (e.target as HTMLSelectElement).value
   if (link.value) void setStatBlock(t.value.id, link.value.rulesId, v === '' ? null : v as Adjustment)
 }
+function newReminder() { addReminder(t.value, reminder.value.text, reminder.value.when); reminder.value.text = '' }
 function newTimer() { addTimer(t.value, timer.value.name, Math.floor(timer.value.turns), timer.value.visible); timer.value.name = '' }
 async function remove() { await removeTokens([t.value.id], live.encounter?.status === 'active'); emit('close') }
 </script>
@@ -100,6 +102,21 @@ async function remove() { await removeTokens([t.value.id], live.encounter?.statu
           <button class="btn" :disabled="!timer.name.trim()" @click="newTimer">Add timer</button>
         </div>
       </div>
+      <div class="wide" data-test="token-reminders">
+        <span class="label">Reminders <span class="faint">(a note at its turn, every turn until removed)</span></span>
+        <div v-for="x in t.reminders" :key="x.id" class="timer">
+          <b>{{ x.text }}</b>
+          <select class="input when" :value="x.when" :aria-label="`When “${x.text}” shows`" @change="setReminders(t, t.reminders.map(y => (y.id === x.id ? { ...y, when: ($event.target as HTMLSelectElement).value as 'start' | 'end' } : y)))">
+            <option value="start">start of its turn</option><option value="end">end of its turn</option>
+          </select>
+          <button class="btn btn-ghost btn-icon" aria-label="Remove reminder" @click="setReminders(t, t.reminders.filter(y => y.id !== x.id))"><Trash2 :size="13" /></button>
+        </div>
+        <div class="timer">
+          <input v-model="reminder.text" class="input" placeholder="Regeneration 10 (not fire or acid)" aria-label="Reminder" data-test="reminder-text" @keydown.enter="newReminder" />
+          <select v-model="reminder.when" class="input when" aria-label="When it shows"><option value="start">start of its turn</option><option value="end">end of its turn</option></select>
+          <button class="btn" :disabled="!reminder.text.trim()" data-test="add-reminder" @click="newReminder">Add reminder</button>
+        </div>
+      </div>
       <label class="wide"><span class="label">GM notes</span><textarea class="input" rows="2" :value="t.notes" @change="set({ notes: ($event.target as HTMLTextAreaElement).value })" /></label>
     </div>
     <template #footer>
@@ -115,6 +132,6 @@ async function remove() { await removeTokens([t.value.id], live.encounter?.statu
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem .8rem; }
 .wide { grid-column: 1 / -1; } .link, .quick, .flags, .timer { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .link .label, .wide > .label { width: 100%; margin: 0; } .adj { width: auto; } .quick .num { width: 6rem; }
-.flags { gap: .4rem 1.1rem; color: var(--text-dim); } .timer { margin-top: .3rem; } .timer .input { width: auto; flex: 1; } .timer .num { flex: none; width: 5rem; }
+.flags { gap: .4rem 1.1rem; color: var(--text-dim); } .timer { margin-top: .3rem; } .timer .input { width: auto; flex: 1; } .timer .num { flex: none; width: 5rem; } .timer .when { flex: none; width: auto; }
 .grow { flex: 1; }
 </style>

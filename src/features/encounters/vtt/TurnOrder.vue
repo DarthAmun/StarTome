@@ -6,7 +6,7 @@
  * right-click opens the token's menu, the same as on the map.
  */
 import { computed, ref } from 'vue'
-import { ChevronLeft, ChevronRight, Dices, Eye, EyeOff, Smartphone, Trash2 } from 'lucide-vue-next'
+import { Bell, ChevronLeft, ChevronRight, Dices, Eye, EyeOff, Smartphone, Trash2 } from 'lucide-vue-next'
 import { validateFormula } from '@/domain/formula'
 import { conditionInfo } from '@/domain/rules/conditions'
 import type { Token } from '@/data/encounters'
@@ -78,7 +78,7 @@ const abbr = (name: string) => conditionInfo(name)?.abbr ?? name.slice(0, 3).toU
         <input type="checkbox" :checked="picked.has(t.id)" :aria-label="`Tick ${t.name}`" @click.stop @change="toggle(t.id)" />
         <input class="init num" :value="t.initiative ?? ''" :aria-label="`Initiative of ${t.name}`" placeholder="–" @click.stop @change="setInitiative(t, $event)" />
         <button class="roll-one" :class="{ again: t.initiative !== null }" :title="t.initiative === null ? `Roll initiative for ${t.name}` : `Roll ${t.name}'s initiative again`" :aria-label="`Roll initiative for ${t.name}`" :data-roll-init="t.name" @click.stop="rollInitiativeFor(t.id)"><Dices :size="12" /></button>
-        <span class="name" :class="{ party: t.playerToken, ally: t.ally, dead: t.dead }">{{ t.name }}<EyeOff v-if="!t.visible" :size="11" /></span>
+        <span class="name" :class="{ party: t.playerToken, ally: t.ally, dead: t.dead }">{{ t.name }}<EyeOff v-if="!t.visible" :size="11" /><span v-if="t.reminders.length" class="bell" :title="t.reminders.map(r => `${r.when === 'start' ? 'Start' : 'End'} of turn: ${r.text}`).join('\n')" :aria-label="`${t.reminders.length} reminders`"><Bell :size="11" /></span></span>
         <span class="conds" @click.stop="emit('conditions', t.id)">
           <i v-for="c in t.conditions" :key="c.name" :style="{ background: conditionColor(c) }" :class="{ gm: c.hidden }" :title="c.value != null ? `${c.name} ${c.value}` : c.name">{{ abbr(c.name) }}{{ c.value ?? '' }}</i>
           <i v-if="!t.conditions.length" class="add" title="Conditions">+</i>
@@ -106,6 +106,7 @@ ol { list-style: none; margin: .4rem 0 0; padding: 0; overflow: auto; flex: 1; }
 .roll-one { display: grid; place-items: center; width: 1.2rem; height: 1.3rem; margin-left: -.25rem; padding: 0; background: none; border: 0; color: var(--text-faint); }
 .roll-one:hover { color: var(--accent); } .roll-one.again { visibility: hidden; } .row:hover .roll-one.again { visibility: visible; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: .3rem; }
+.bell { display: inline-flex; color: var(--accent); }
 .name.party { color: #3bbfa8; } .name.ally { color: #7fb2e6; } .name.dead { text-decoration: line-through; color: var(--text-faint); }
 .conds { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; max-width: 7rem; cursor: pointer; }
 .conds i { font-style: normal; font-size: .62rem; font-weight: 700; padding: 0 .25rem; border-radius: 3px; color: #10101a; }

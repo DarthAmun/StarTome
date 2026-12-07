@@ -8,7 +8,7 @@
  * and persistent damage (DC 15 flat check, DC 10 when assisted). Checked on
  * Archives of Nethys 2026-10-29.
  */
-import { conditionInfo, getConditionColor, type TokenCondition } from './conditions'
+import { conditionInfo, getConditionColor, type TokenCondition, type TokenReminder } from './conditions'
 import { DEFAULT_AUTOMATION, type AutomationSettings } from '@/domain/game'
 import { checkDegree, type Degree } from './dcs'
 
@@ -139,6 +139,11 @@ export function endOfTurn(conds: TokenCondition[], settings: AutomationSettings)
     for (const c of ed.conditions) if (isPersistent(c)) prompts.push({ kind: 'persistent', condition: c.name, formula: c.formula ?? '' })
   }
   return ed.result({ prompts })
+}
+
+/** The turn notes a token's reminders give at the start or end of its turn: "Troll · end of turn: Regeneration 10". */
+export function reminderNotes(name: string, reminders: readonly TokenReminder[] | undefined, when: TokenReminder['when']): string[] {
+  return (reminders ?? []).filter(r => r.when === when && r.text.trim()).map(r => `${name} · ${when === 'start' ? 'start' : 'end'} of turn: ${r.text.trim()}`)
 }
 
 /** Start of the token's turn: the recovery check prompt and the action reminders; stunned is used up. */

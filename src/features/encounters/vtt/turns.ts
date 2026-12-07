@@ -5,8 +5,9 @@
  */
 import { computed, watch } from 'vue'
 import { damageWithTemp } from '@/domain/rules/hp'
-import { endOfTurn, hpChangeEffects, persistentCheck, recoveryCheck, revertChanges, startOfTurn, type ConditionChange, type Degree, type EffectResult } from '@/domain/rules/turnEffects'
+import { endOfTurn, hpChangeEffects, persistentCheck, recoveryCheck, reminderNotes, revertChanges, startOfTurn, type ConditionChange, type Degree, type EffectResult } from '@/domain/rules/turnEffects'
 import { patchCombatant, type CombatantPatch, type Token } from '@/data/encounters'
+import type { TokenReminder } from '@/domain/rules/conditions'
 import { reportError } from '@/ui/dialogs'
 import { dropLog, getToken, live, logChanges, logLine, saveEncounter, usesDying, type TurnPrompt } from './live'
 
@@ -82,17 +83,19 @@ function applyEffects(token: Token, fx: EffectResult, record: TurnRecord | null,
   if (fx.changes.length || died || hpDelta || tempDelta) record.effects.push({ tokenId: token.id, changes: fx.changes, hpDelta, tempDelta, died })
 }
 
-/** Start of the token's turn: its running timers count down by one. */
-function tickTimers(token: Token | undefined, record: TurnRecord): void {
-  if (!token?.timers.length) return
+/** Start of the token's turn: its running timers count down by one. Gives the names of those that ran out. */
+function tickTimers(token: Token | undefined, record: TurnRecord): string[] {
+  if (!token?.timers.length) return []
   record.timerTokenId = token.id
+  const up: string[] = []
   token.timers = token.timers.map((t) => {
     if (t.remaining <= 0) return t
     record.timerIds.push(t.id)
-    if (t.remaining === 1) { const id = logLine(token, 'timer-up', { note: t.name }); if (id) record.logIds.push(id) }
+    if (t.remaining === 1) { up.push(t.name); const id = logLine(token, 'timer-up', { note: t.name }); if (id) record.logIds.push(id) }
     return { ...t, remaining: t.remaining - 1 }
   })
   if (record.timerIds.length) void save(token.id, { timers: token.timers })
+  return up
 }
 
 /** Hooks for areas: a new round, and a token ending or starting its turn. */
@@ -108,12 +111,14 @@ export function nextTurn(): void {
   const record: TurnRecord = { tokenId: live.activeId, timerTokenId: null, timerIds: [], logIds: [], effects: [], promptIds: [] }
   if (ending) applyEffects(ending, endOfTurn(ending.conditions, live.automation), record)
   const starting = getToken(live.activeId)
-  tickTimers(starting, record)
-  live.turnNotes = []
+  const up = tickTimers(starting, record)
+  // The ending token's end-of-turn reminders first, then what the starting one has to know
+  live.turnNotes = ending ? reminderNotes(ending.name, ending.reminders, 'end').map(text => ({ tokenId: ending.id, text })) : []
   if (starting) {
     const fx = startOfTurn(starting.conditions, live.automation, usesDying(starting))
     applyEffects(starting, fx, record)
-    live.turnNotes = fx.notes.map(text => ({ tokenId: starting.id, text }))
+    const notes = [...up.map(name => `${starting.name}: ${name} is up`), ...fx.notes, ...reminderNotes(starting.name, starting.reminders, 'start')]
+    live.turnNotes = [...live.turnNotes, ...notes.map(text => ({ tokenId: starting.id, text }))]
   }
   if (ending) turnHooks.turnEnd(ending)
   if (starting) turnHooks.turnStart(starting)
@@ -168,11 +173,13 @@ const recordOf = (promptId: number) => history.find(r => r.promptIds.includes(pr
 
 export function dismissPrompt(promptId: number): void { take(promptId) }
 
-export function resolveRecovery(promptId: number, degree: Degree): void {
+/** `roll`: the d20 the GM rolled for it, for the log; none when the result was picked. */
+export function resolveRecovery(promptId: number, degree: Degree, roll?: number): void {
   const prompt = take(promptId), token = getToken(prompt?.tokenId)
   if (!token) return
   const record = recordOf(promptId)
-  const id = logLine(token, 'note', { auto: true, note: `Recovery check: ${degree.replace('-', ' ')}` })
+  const rolledText = roll != null && prompt?.kind === 'recovery' ? ` (rolled ${roll} vs DC ${prompt.dc})` : ''
+  const id = logLine(token, 'note', { auto: true, note: `Recovery check: ${degree.replace('-', ' ')}${rolledText}` })
   if (record && id) record.logIds.push(id)
   applyEffects(token, recoveryCheck(token.conditions, degree), record)
 }
@@ -200,6 +207,16 @@ export function resolvePersistent(promptId: number, damage: number, recovered: b
 export function setTimers(token: Token, timers: Token['timers']): void {
   token.timers = timers
   void save(token.id, { timers })
+}
+
+export function setReminders(token: Token, reminders: TokenReminder[]): void {
+  token.reminders = reminders
+  void save(token.id, { reminders })
+}
+
+export function addReminder(token: Token, text: string, when: TokenReminder['when']): void {
+  if (!text.trim()) return
+  setReminders(token, [...token.reminders, { id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: text.trim(), when }])
 }
 
 export function addTimer(token: Token, name: string, turns: number, visibleToPlayers = false): void {

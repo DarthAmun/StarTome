@@ -7,7 +7,7 @@
 import { newId, nowIso } from '@/domain/ids'
 import type { AreaOverlay } from '@/domain/rules/areas'
 import type { Adjustment } from '@/domain/rules/combat'
-import type { TokenCondition, TokenTimer } from '@/domain/rules/conditions'
+import type { TokenCondition, TokenReminder, TokenTimer } from '@/domain/rules/conditions'
 import { addFloor, fillFloors, floorById, floorWrite, MAIN_FLOOR, newStair, orderFloors, removeFloor, storedFloorId, type FloorChange, type FloorWrite } from '@/domain/rules/floors'
 import { encounterOwner } from '@/domain/rules/inventory'
 import { withHiddenDoorOutline, type Wall } from '@/domain/rules/walls'
@@ -20,13 +20,14 @@ const tokens = () => getDb().rows('combatants')
 const log = () => getDb().rows('combatLog')
 const actorTable = () => getDb().rows('actors')
 
-/** A combatant as the encounter works with it: named, pictured, its conditions and timers typed. */
-export interface Token extends Omit<Combatant, 'conditions' | 'timers'> {
+/** A combatant as the encounter works with it: named, pictured, its conditions, timers and reminders typed. */
+export interface Token extends Omit<Combatant, 'conditions' | 'timers' | 'reminders'> {
   name: string
   /** The picture to draw: its own, its library token's, or its entry's. */
   shown: ImageRef | null
   conditions: TokenCondition[]
   timers: TokenTimer[]
+  reminders: TokenReminder[]
 }
 
 export interface StatLink { rulesId: string; adjustment: Adjustment | null }
@@ -71,6 +72,8 @@ async function toToken(c: Combatant, actors: Map<string, Actor>): Promise<Token>
     shown: c.image ?? (actor && !actor.syncImage ? actor.image : null) ?? linked.image ?? actor?.image ?? null,
     conditions: c.conditions as unknown as TokenCondition[],
     timers: c.timers as unknown as TokenTimer[],
+    // Rows from before reminders have none
+    reminders: (c.reminders ?? []) as unknown as TokenReminder[],
   }
 }
 

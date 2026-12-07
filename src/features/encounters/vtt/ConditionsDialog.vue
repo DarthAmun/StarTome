@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * A token's conditions: add from the list or type one (also "Persistent fire
- * 2d6"), raise and lower values, hide one from the players, pick its colour.
+ * 2d6", or with the persistent damage row), raise and lower values, hide one
+ * from the players, pick its colour.
  * The reminder under each name is a summary; the name opens the rules text.
  */
 import { computed, ref } from 'vue'
 import { EyeOff, Eye, Minus, Plus, X } from 'lucide-vue-next'
-import { builtinConditions, conditionInfo, getConditionColor, type TokenCondition } from '@/domain/rules/conditions'
+import { builtinConditions, conditionInfo, getConditionColor, PERSISTENT_TYPES, type TokenCondition } from '@/domain/rules/conditions'
 import { parsePersistent } from '@/domain/rules/turnEffects'
 import type { Token } from '@/data/encounters'
 import { rulesFindByName } from '@/data/rules'
@@ -34,6 +35,18 @@ const typed = computed(() => {
   const m = /^(.*?)\s+(\d+)$/.exec(q)
   return m?.[1] ? { name: m[1], value: Number(m[2]), label: q } : { name: q, label: q }
 })
+
+/** The persistent damage row: a type and its dice. */
+const persist = ref({ type: 'fire', formula: '' })
+const persistName = computed(() => `Persistent ${persist.value.type}`)
+function addPersistent() {
+  const formula = persist.value.formula.replace(/\s+/g, '')
+  if (!formula) return
+  // The same type again replaces the dice: persistent damage of one type doesn't stack
+  if (has(persistName.value)) change(props.token.conditions.find(c => c.name.toLowerCase() === persistName.value.toLowerCase())!.name, { formula })
+  else add(persistName.value, null, formula)
+  persist.value.formula = ''
+}
 
 const write = (conditions: TokenCondition[]) => updateToken(props.token.id, { conditions })
 function add(name: string, value: number | null = null, formula?: string) {
@@ -74,6 +87,12 @@ async function rules(name: string) {
       </li>
       <li v-if="!token.conditions.length" class="faint">None.</li>
     </ul>
+    <div class="persist" data-test="persistent-form">
+      <span class="faint">Persistent damage</span>
+      <select v-model="persist.type" class="input" aria-label="Persistent damage type"><option v-for="d in PERSISTENT_TYPES" :key="d" :value="d">{{ d }}</option></select>
+      <input v-model="persist.formula" class="input formula" placeholder="1d6" aria-label="Persistent damage dice" data-test="persistent-formula" @keydown.enter="addPersistent" />
+      <button class="btn" :disabled="!persist.formula.trim()" data-test="add-persistent" :title="`Damage at the end of each of its turns, then a DC 15 flat check to end it`" @click="addPersistent">{{ has(persistName) ? 'Change' : 'Add' }}</button>
+    </div>
     <input v-model="search" class="input" placeholder="Add a condition… (or “Persistent fire 2d6”, or one of your own)" data-test="condition-search" @keydown.enter="offered[0] && !typed ? add(offered[0].name) : addTyped()" />
     <button v-if="typed" class="btn" @click="addTyped">Add “{{ typed.label }}”</button>
     <div class="offer">
@@ -89,5 +108,6 @@ async function rules(name: string) {
 .have input[type='color'] { width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; }
 .what { flex: 1; display: flex; flex-direction: column; min-width: 0; } .name { background: none; border: 0; padding: 0; text-align: left; font-weight: 600; color: var(--text); }
 .name:hover { color: var(--accent); } small { font-size: .76rem; } .formula { width: 5rem; }
+.persist { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; } .persist select { width: auto; }
 .offer { display: flex; flex-wrap: wrap; gap: .3rem; max-height: 11rem; overflow: auto; } .offer .chip { background: none; cursor: pointer; } .offer .chip:hover { color: var(--text); background: var(--bg-hover); }
 </style>

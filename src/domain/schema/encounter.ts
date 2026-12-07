@@ -150,6 +150,8 @@ export const zCombatant = z.object({
   floorId: zId.nullable().default(null),
   conditions: z.array(zOpaque).default([]),
   timers: z.array(zOpaque).default([]),
+  /** Lines shown at the start or end of its turn (domain/rules/conditions.ts TokenReminder). */
+  reminders: z.array(zOpaque).default([]),
   actsWhileHidden: z.boolean().default(false),
   ally: z.boolean().default(false),
   /** null = party tokens use the dying rules, others are defeated at 0 HP. */
