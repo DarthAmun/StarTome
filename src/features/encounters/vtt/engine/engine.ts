@@ -75,7 +75,7 @@ export class MapEngine {
     await this.app.init({ resizeTo: this.container, backgroundColor: 0x0e0e1a, antialias: true, autoDensity: true, resolution: window.devicePixelRatio || 1 })
     if (this.dead) { this.app.destroy(true); return }
     this.container.appendChild(this.app.canvas)
-    this.labels = new GridRulers(this.container)
+    this.labels = new GridRulers(this.container, this.gm ? 1 : 1.5)
     this.belowC.addChild(this.belowMap, this.belowTokens, this.belowFog)
     this.belowC.alpha = 0.35
     this.belowC.eventMode = 'none'

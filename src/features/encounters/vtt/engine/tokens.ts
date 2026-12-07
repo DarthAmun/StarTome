@@ -96,7 +96,7 @@ export function drawToken(t: SceneToken, grid: Grid, texture: PIXI.Texture | nul
   const square = opts.cell ? cellName(Math.floor(t.x + 0.01), Math.floor(t.y + 0.01)) : ''
   const plate = opts.screenCell >= 32 ? [t.name, square].filter(Boolean).join(' · ') : square
   if (plate) {
-    const label = new PIXI.Text({ text: plate, style: { fontSize: 10, fill: 0xc8c8e8, fontFamily: 'system-ui', stroke: { color: 0x000000, width: 3 } } })
+    const label = new PIXI.Text({ text: plate, style: { fontSize: opts.gm ? 10 : 14, fill: 0xc8c8e8, fontFamily: 'system-ui', stroke: { color: 0x000000, width: 3 } } })
     label.anchor.set(0.5, 0)
     label.position.set(R, size + 2)
     c.addChild(label)
