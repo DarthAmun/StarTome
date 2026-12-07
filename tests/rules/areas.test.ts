@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { cellsInArea, drawnArea, edgeOrigin, gridSteps, parseAreaEffect, parseAreaText, parseSaveEffect, rectSize, snapAngle45, tokensInArea } from '@/domain/rules/areas'
+import { cellsInArea, clickOrigin, drawnArea, edgeOrigin, gridSteps, parseAreaEffect, parseAreaText, parseSaveEffect, rectSize, snapAngle45, tokensInArea } from '@/domain/rules/areas'
 
 const sorted = (s: Set<string>) => [...s].sort()
+const toXY = (p: { x: number; y: number }) => ({ originX: p.x, originY: p.y })
 
 describe('grid distance', () => {
   it('counts diagonals 5/10/5', () => {
@@ -71,6 +72,18 @@ describe('lines', () => {
     expect(cellsInArea({ kind: 'line', originX: 5, originY: 5.5, sizeFt: 30, angle: 180 }).has('4,5')).toBe(true)
     const diag = cellsInArea({ kind: 'line', originX: 0.5, originY: 0.5, sizeFt: 15, angle: 45 })
     expect(diag.has('0,0') && diag.has('1,1') && diag.has('2,2')).toBe(true)
+  })
+
+  it('started in a square\'s middle, count that square as the first', () => {
+    const from = (x: number, y: number, angle: number, sizeFt: number) => sorted(cellsInArea({ kind: 'line', ...toXY(clickOrigin({ x, y }, angle)), sizeFt, angle }))
+    expect(from(3.5, 3.5, 0, 5)).toEqual(['3,3'])
+    expect(from(3.5, 3.5, 180, 5)).toEqual(['3,3'])
+    expect(from(3.5, 3.5, 90, 10)).toEqual(['3,3', '3,4'])
+    expect(from(3.5, 3.5, 45, 5)).toEqual(['3,3'])
+    expect(from(3.5, 3.5, 225, 5)).toEqual(['3,3'])
+    // Edges and corners are where the line starts already
+    expect(clickOrigin({ x: 4, y: 3.5 }, 0)).toEqual({ x: 4, y: 3.5 })
+    expect(clickOrigin({ x: 4, y: 4 }, 45)).toEqual({ x: 4, y: 4 })
   })
 })
 

@@ -8,7 +8,7 @@
  */
 import { reactive } from 'vue'
 import { newId } from '@/domain/ids'
-import { AREA_KIND_LABEL, cellsInArea, edgeOrigin, rectSize, snapAngle45, type AreaEffect, type AreaKind, type AreaOverlay, type AreaShape } from '@/domain/rules/areas'
+import { AREA_KIND_LABEL, cellsInArea, clickOrigin, edgeOrigin, rectSize, snapAngle45, type AreaEffect, type AreaKind, type AreaOverlay, type AreaShape } from '@/domain/rules/areas'
 import type { AreaSpec } from '@/domain/rules/statRolls'
 import type { WallKind } from '@/domain/rules/walls'
 import { addArea, asAreaToken, openAreaPrompt } from './areasLive'
@@ -52,7 +52,7 @@ function shapeFor(anchor: Cell | null, at: Cell): AreaShape | null {
   const from = t ? { x: t.x + Math.max(1, t.size) / 2, y: t.y + Math.max(1, t.size) / 2 } : { x: anchor.col, y: anchor.row }
   const raw = (Math.atan2(at.row - from.y, at.col - from.x) * 180) / Math.PI
   const angle = tools.areaKind === 'cone' ? snapAngle45(raw) : Math.round(raw)
-  const origin = t ? edgeOrigin(asAreaToken(t), angle) : from
+  const origin = t ? edgeOrigin(asAreaToken(t), angle) : clickOrigin(from, angle)
   return { kind: tools.areaKind, originX: origin.x, originY: origin.y, sizeFt: size, angle }
 }
 

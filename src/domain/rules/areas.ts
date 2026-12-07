@@ -154,6 +154,18 @@ export function edgeOrigin(t: AreaToken, angleDeg: number): { x: number; y: numb
   return { x: cx + (dx * s) / 2, y: cy + (dy * s) / 2 }
 }
 
+/**
+ * Where a cone or line starts from a click on the grid (half squares): a
+ * square's middle stands for the square itself, so the shape starts at that
+ * square's back edge (or corner) and the square is its first; a 5-foot line
+ * there covers that one square, not it and the next. Edges and corners stay.
+ */
+export function clickOrigin(p: { x: number; y: number }, angleDeg: number): { x: number; y: number } {
+  const mid = (v: number) => Math.abs(v - Math.floor(v) - 0.5) < EPS
+  if (!mid(p.x) || !mid(p.y)) return p
+  return edgeOrigin({ id: '', gridX: Math.floor(p.x), gridY: Math.floor(p.y), size: 1 }, angleDeg + 180)
+}
+
 export type AreaSave = 'fort' | 'ref' | 'will'
 export type AreaTrigger = 'enter' | 'turn-start' | 'turn-end'
 
